@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Sun, Moon } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
+import { useMounted } from "@/lib/use-mounted";
+import { cn } from "@/lib/utils";
 
 export interface ThemeToggleProps {
   className?: string;
@@ -11,51 +13,37 @@ export interface ThemeToggleProps {
 
 export function ThemeToggle({ className = "", size = "md" }: ThemeToggleProps) {
   const { resolvedTheme, toggleTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+  const mounted = useMounted();
   const isDark = mounted ? resolvedTheme === "dark" : true;
-
-  const sizeClasses =
-    size === "sm"
-      ? "h-8 w-8 text-xs"
-      : "h-9 w-9 text-sm";
-
-  const iconSize = size === "sm" ? "h-4 w-4" : "h-4.5 w-4.5";
+  const iconSize = size === "sm" ? "h-4 w-4" : "h-[18px] w-[18px]";
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      title={isDark ? "Switch to light theme (Cmd/Ctrl+Shift+T)" : "Switch to dark theme (Cmd/Ctrl+Shift+T)"}
-      className={`relative inline-flex items-center justify-center rounded-[var(--cta-radius)] border transition-all duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${sizeClasses} ${
-        isDark
-          ? "border-zinc-800 bg-zinc-900/90 text-zinc-300 hover:text-white hover:bg-zinc-800 hover:border-zinc-700 active:bg-zinc-800 shadow-xs focus-visible:ring-offset-zinc-950"
-          : "bg-surface text-slate-900 pop-sm press focus-visible:ring-offset-slate-50"
-      } ${className}`}
+      title={isDark ? "Switch to light theme (Ctrl+Shift+T)" : "Switch to dark theme (Ctrl+Shift+T)"}
+      className={cn(
+        "focus-ring relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center rounded-[var(--cta-radius)] transition-colors duration-150",
+        "bg-surface text-fg-muted hover:text-fg pop-sm press",
+        size === "sm" ? "h-8 w-8" : "h-9 w-9",
+        className
+      )}
     >
       <span className="sr-only">Toggle theme</span>
-
-      {/* Sun Icon (Visible in dark mode to indicate switching to light) */}
       <Sun
-        className={`${iconSize} transition-all duration-300 ${
-          isDark
-            ? "rotate-0 scale-100 opacity-100 text-amber-400/90"
-            : "-rotate-90 scale-0 opacity-0 absolute"
-        }`}
+        className={cn(
+          iconSize,
+          "transition-all duration-200",
+          isDark ? "rotate-0 scale-100 opacity-100" : "absolute -rotate-90 scale-0 opacity-0"
+        )}
       />
-
-      {/* Moon Icon (Visible in light mode to indicate switching to dark) */}
       <Moon
-        className={`${iconSize} transition-all duration-300 ${
-          isDark
-            ? "rotate-90 scale-0 opacity-0 absolute"
-            : "rotate-0 scale-100 opacity-100 text-slate-900"
-        }`}
+        className={cn(
+          iconSize,
+          "transition-all duration-200",
+          isDark ? "absolute rotate-90 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100"
+        )}
       />
     </button>
   );

@@ -2,30 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Code2,
-  FolderGit2,
-  MessageSquare,
-  Network,
-  Settings,
-  PanelLeftClose,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { Code2, FolderGit2, MessageSquare, PanelLeftClose, Search } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Tooltip } from "@/components/ui/tooltip";
+import { Kbd, useModKey } from "@/components/ui/kbd";
+import { useCommandPalette } from "@/components/command/command-palette";
 
 export interface DashboardSidebarProps {
   className?: string;
+  /** "full" (labels) or "rail" (icons only, used on the chat screen) */
+  variant?: "full" | "rail";
   showCollapseButton?: boolean;
   onCollapse?: () => void;
   onItemClick?: () => void;
+  /** Bottom area: status, theme, account (wired by the app shell) */
+  footer?: React.ReactNode;
 }
 
 interface NavItem {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  badge?: string;
-  disabled?: boolean;
+  match: (path: string) => boolean;
 }
 
 const navItems: NavItem[] = [
@@ -33,149 +31,131 @@ const navItems: NavItem[] = [
     name: "Repositories",
     href: "/dashboard",
     icon: FolderGit2,
+    match: (p) => p === "/dashboard",
   },
   {
     name: "Code Chat",
     href: "/dashboard/chat",
     icon: MessageSquare,
-    badge: "Phase 6",
-  },
-  {
-    name: "Graph Explorer",
-    href: "/dashboard/graph",
-    icon: Network,
-    badge: "Phase 7",
-    disabled: true,
-  },
-  {
-    name: "Settings",
-    href: "/dashboard/settings",
-    icon: Settings,
-    badge: "Planned",
-    disabled: true,
+    match: (p) => p.startsWith("/dashboard/chat"),
   },
 ];
 
 export function DashboardSidebar({
   className,
+  variant = "full",
   showCollapseButton = false,
   onCollapse,
   onItemClick,
-}: DashboardSidebarProps = {}) {
-  const pathname = usePathname();
-
-  const defaultClasses =
-    "w-64 border-r-2 border-slate-900 bg-surface/60 dark:border-r dark:border-zinc-800 dark:bg-zinc-950 flex flex-col justify-between p-4 shrink-0 min-h-screen transition-colors";
+  footer,
+}: DashboardSidebarProps) {
+  const pathname = usePathname() ?? "";
+  const { open: openPalette } = useCommandPalette();
+  const mod = useModKey();
+  const rail = variant === "rail";
 
   return (
-    <aside className={className || defaultClasses}>
-      <div className="space-y-6">
-        {/* Brand */}
-        <div className="flex items-center justify-between">
-          <Link
-            href="/"
-            onClick={onItemClick}
-            className="flex items-center gap-2.5 px-2 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-md min-w-0 flex-1"
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-white dark:text-zinc-950 shrink-0">
-              <Code2 className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-[15px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white leading-none truncate">
-                Cortex
-              </div>
-              <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500 dark:text-zinc-500 mt-1 truncate">
-                Codebase RAG
-              </div>
-            </div>
-          </Link>
+    <aside
+      aria-label="Main navigation"
+      className={cn(
+        "flex h-full shrink-0 flex-col border-r border-line bg-surface",
+        rail ? "w-[60px] items-center px-2 py-3" : "w-60 p-3",
+        className
+      )}
+    >
+      {/* Brand */}
+      <div className={cn("flex items-center", rail ? "justify-center pb-3" : "justify-between px-1.5 pb-3")}>
+        <Link
+          href="/"
+          onClick={onItemClick}
+          aria-label="Cortex home"
+          className="focus-ring flex min-w-0 items-center gap-2.5 rounded-lg"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-fg text-canvas shadow-e1">
+            <Code2 className="h-4 w-4" />
+          </span>
+          <span className={cn("truncate text-[15px] font-semibold tracking-[-0.02em] text-fg", rail && "sr-only")}>
+            Cortex
+          </span>
+        </Link>
 
-          {showCollapseButton && onCollapse && (
+        {!rail && showCollapseButton && onCollapse && (
+          <Tooltip content="Collapse sidebar" side="right">
             <button
               type="button"
               onClick={onCollapse}
-              aria-label="Collapse Main Sidebar (Ctrl+B)"
-              title="Collapse Main Sidebar (Ctrl+B)"
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-900 border border-transparent hover:border-slate-200 dark:hover:border-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0 cursor-pointer"
+              aria-label="Collapse Main Sidebar"
+              className="focus-ring rounded-md p-1.5 text-fg-subtle transition-colors hover:bg-hover hover:text-fg"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
-          )}
-        </div>
-
-        {/* Navigation list */}
-        <nav className="space-y-1.5" aria-label="Dashboard Navigation">
-          <p className="px-3 pb-1 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500 dark:text-zinc-500">
-            Workspace
-          </p>
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-            const Icon = item.icon;
-
-            if (item.disabled) {
-              return (
-                <div
-                  key={item.name}
-                  className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-500 dark:text-zinc-500 opacity-70 cursor-not-allowed select-none"
-                  aria-disabled="true"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4" />
-                    <span>{item.name}</span>
-                  </div>
-                  {item.badge && (
-                    <span className="text-[9px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-500 border border-slate-300 dark:border-zinc-800 rounded-md px-1.5 py-0.5">
-                      {item.badge}
-                    </span>
-                  )}
-                </div>
-              );
-            }
-
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                onClick={onItemClick}
-                className={`group flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all ${
-                  isActive
-                    ? "bg-brand text-brand-fg pop-sm font-semibold dark:bg-zinc-900 dark:text-white dark:border-zinc-800"
-                    : "border-[length:var(--pop-w)] border-transparent text-slate-700 dark:text-zinc-400 hover:bg-slate-900/5 hover:text-slate-900 dark:hover:bg-zinc-900 dark:hover:text-zinc-200"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon className={`h-4 w-4 ${isActive ? "dark:text-indigo-400" : ""}`} />
-                  <span>{item.name}</span>
-                </div>
-                {item.badge && (
-                  <Badge variant="outline" className="text-[9px] py-0 px-1.5">
-                    {item.badge}
-                  </Badge>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+          </Tooltip>
+        )}
       </div>
 
-      <div className="space-y-3">
-        {/* Theme row */}
-        <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-300 dark:border-zinc-800 bg-surface dark:bg-zinc-900/40 text-xs text-slate-600 dark:text-zinc-400">
-          <span className="text-[11px] font-medium">Theme Mode</span>
-          <ThemeToggle size="sm" />
-        </div>
+      {/* Search / command palette */}
+      {rail ? (
+        <Tooltip content={`Search  ${mod} K`} side="right">
+          <button
+            type="button"
+            onClick={() => openPalette()}
+            aria-label="Open command palette"
+            className="focus-ring mb-2 flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-hover hover:text-fg"
+          >
+            <Search className="h-[18px] w-[18px]" />
+          </button>
+        </Tooltip>
+      ) : (
+        <button
+          type="button"
+          onClick={() => openPalette()}
+          className="focus-ring mb-3 flex h-9 w-full items-center gap-2 rounded-lg border border-line bg-canvas px-2.5 text-[13px] text-fg-subtle shadow-e1 transition-colors hover:border-line-strong hover:text-fg-muted"
+        >
+          <Search className="h-4 w-4" />
+          <span className="flex-1 truncate text-left">Search…</span>
+          <span className="flex items-center gap-0.5">
+            <Kbd>{mod}</Kbd>
+            <Kbd>K</Kbd>
+          </span>
+        </button>
+      )}
 
-        {/* Infrastructure indicator */}
-        <div className="rounded-xl bg-panel text-panel-fg p-3.5 text-xs pop-sm transition-colors dark:bg-zinc-900/60">
-          <div className="flex items-center gap-2 font-medium mb-1">
-            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" /><span className="relative h-2 w-2 rounded-full bg-emerald-400" /></span>
-            <span>Local Engine Active</span>
-          </div>
-          <p className="text-[11px] text-panel-muted leading-relaxed">
-            FastAPI &amp; Docker stack connected. Ingestion unlocks in Phase 4.
-          </p>
-        </div>
-      </div>
+      {/* Navigation */}
+      <nav className={cn("flex flex-col gap-0.5", rail && "items-center")} aria-label="Dashboard">
+        {navItems.map((item) => {
+          const active = item.match(pathname);
+          const Icon = item.icon;
+          const link = (
+            <Link
+              key={item.name}
+              href={item.href}
+              onClick={onItemClick}
+              aria-current={active ? "page" : undefined}
+              aria-label={rail ? item.name : undefined}
+              className={cn(
+                "focus-ring group relative flex items-center rounded-lg text-[13px] font-medium transition-colors duration-150",
+                rail ? "h-9 w-9 justify-center" : "h-8 gap-2.5 px-2.5",
+                active ? "bg-active text-fg" : "text-fg-muted hover:bg-hover hover:text-fg"
+              )}
+            >
+              {active && !rail && (
+                <span aria-hidden className="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-accent" />
+              )}
+              <Icon className={cn("shrink-0", rail ? "h-[18px] w-[18px]" : "h-4 w-4", active ? "text-accent-text" : "")} />
+              <span className={cn(rail && "sr-only")}>{item.name}</span>
+            </Link>
+          );
+          return rail ? (
+            <Tooltip key={item.name} content={item.name} side="right">
+              {link}
+            </Tooltip>
+          ) : (
+            link
+          );
+        })}
+      </nav>
+
+      {footer && <div className={cn("mt-auto flex flex-col gap-1 pt-3", rail && "items-center")}>{footer}</div>}
     </aside>
   );
 }

@@ -14,6 +14,6 @@ describe("Badge component", () => {
       <Badge variant="indigo">Verified Engine</Badge>
     );
     const span = container.querySelector("span");
-    expect(span?.className).toContain("bg-indigo-950/60");
+    expect(span?.className).toContain("bg-accent-soft");
   });
 });

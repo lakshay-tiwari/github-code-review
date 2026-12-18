@@ -1,13 +1,7 @@
 import React from "react";
+import { cn } from "@/lib/utils";
 
-export function Skeleton({
-  className = "",
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={`animate-pulse rounded-md bg-slate-200/80 dark:bg-zinc-800/60 motion-reduce:animate-none ${className}`}
-      {...props}
-    />
-  );
+/** Shimmering placeholder used instead of spinners while content loads */
+export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div aria-hidden className={cn("shimmer rounded-md", className)} {...props} />;
 }

@@ -77,7 +77,7 @@ const FEATURES = [
 
 /* Shared button styles for the landing page links */
 const primaryCta =
-  "group inline-flex h-12 items-center justify-center gap-2 rounded-[var(--cta-radius)] bg-brand px-6 text-sm font-semibold text-brand-fg pop-sm press hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:border-transparent dark:font-medium dark:shadow-[0_1px_0_0_rgb(255_255_255/0.2)_inset,0_8px_24px_-8px_rgb(74_69_245/0.6)] dark:focus-visible:ring-offset-zinc-950";
+  "group inline-flex h-12 items-center justify-center gap-2 rounded-[var(--cta-radius)] bg-brand-fill px-6 text-sm font-semibold text-brand-fg pop-sm press hover:brightness-[1.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:border-transparent dark:font-medium dark:shadow-[0_1px_0_0_rgb(255_255_255/0.2)_inset,0_8px_24px_-8px_rgb(74_69_245/0.6)] dark:focus-visible:ring-offset-zinc-950";
 const secondaryCta =
   "inline-flex h-12 items-center justify-center gap-2 rounded-[var(--cta-radius)] bg-surface px-6 text-sm font-semibold text-slate-900 pop-sm press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-800 dark:bg-zinc-900 dark:font-medium dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-850";
 
@@ -214,7 +214,7 @@ function AnswerPreview() {
 
 export default function Home() {
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip text-slate-900 antialiased dark:text-zinc-100">
+    <div className="theme-editorial isolate relative flex min-h-screen flex-col overflow-x-clip bg-background text-slate-900 antialiased dark:text-zinc-100">
       <div aria-hidden className="bg-hairline-grid pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-[760px] dark:block" />
 
       <Navbar />

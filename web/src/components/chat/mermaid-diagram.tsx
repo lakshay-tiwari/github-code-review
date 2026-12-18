@@ -75,29 +75,29 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
           themeVariables: isDark
             ? {
                 darkMode: true,
-                background: "#08080a",
-                primaryColor: "#3c35d8",
-                primaryTextColor: "#f4f4f5",
-                primaryBorderColor: "#5f62ff",
-                lineColor: "#8086ff",
-                secondaryColor: "#18181b",
-                tertiaryColor: "#27272a",
-                noteBkgColor: "#1e1b4b",
-                noteTextColor: "#e0e7ff",
-                noteBorderColor: "#4338ca",
+                background: "#111117",
+                primaryColor: "#1f1f2e",
+                primaryTextColor: "#ededf2",
+                primaryBorderColor: "#4a48a8",
+                lineColor: "#6e6c9e",
+                secondaryColor: "#17171f",
+                tertiaryColor: "#1f1f29",
+                noteBkgColor: "#1b1a4a",
+                noteTextColor: "#e0e3ff",
+                noteBorderColor: "#3632a0",
               }
             : {
                 darkMode: false,
-                background: "#fffdf8",
-                primaryColor: "#ebf8b0",
-                primaryTextColor: "#121211",
-                primaryBorderColor: "#121211",
-                lineColor: "#121211",
-                secondaryColor: "#ebe6dc",
-                tertiaryColor: "#f4f1ea",
-                noteBkgColor: "#f5fcd6",
-                noteTextColor: "#121211",
-                noteBorderColor: "#121211",
+                background: "#ffffff",
+                primaryColor: "#eff0fe",
+                primaryTextColor: "#16161d",
+                primaryBorderColor: "#a5a6f6",
+                lineColor: "#8b8b9c",
+                secondaryColor: "#f0f0f4",
+                tertiaryColor: "#f7f7f9",
+                noteBkgColor: "#eff0fe",
+                noteTextColor: "#16161d",
+                noteBorderColor: "#c8c9fb",
               },
         });
 
@@ -159,17 +159,17 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
   const handleZoomReset = () => setZoom(1);
 
   return (
-    <div className="my-5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden shadow-xs transition-colors">
+    <div className="my-5 overflow-hidden rounded-xl border border-line bg-surface">
       {/* Header Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-50 dark:bg-zinc-900/90 border-b border-slate-200 dark:border-zinc-800/80">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-1.5">
         <div className="flex items-center gap-2">
-          <div className="p-1 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+          <div className="text-fg-subtle">
             <GitFork className="h-3.5 w-3.5" />
           </div>
-          <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+          <span className="text-xs font-medium text-fg">
             Architecture Diagram
           </span>
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-slate-100 text-slate-600 border border-slate-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700/50">
+          <span className="text-xs text-fg-subtle">
             Mermaid
           </span>
         </div>
@@ -177,13 +177,13 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
         {/* Action Controls */}
         <div className="flex items-center gap-1">
           {!showSource && svg && !error && (
-            <div className="flex items-center gap-0.5 mr-2 border-r border-slate-200 dark:border-zinc-800 pr-2">
+            <div className="flex items-center gap-0.5 mr-2 border-r border-line pr-2">
               <button
                 type="button"
                 onClick={handleZoomOut}
                 aria-label="Zoom out"
                 title="Zoom out"
-                className="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-200 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                className="p-1 rounded text-fg-subtle hover:bg-hover hover:text-fg transition-colors cursor-pointer"
               >
                 <ZoomOut className="h-3.5 w-3.5" />
               </button>
@@ -191,7 +191,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
                 type="button"
                 onClick={handleZoomReset}
                 title="Reset zoom"
-                className="px-1.5 py-0.5 text-[10px] font-mono text-slate-500 hover:text-slate-900 hover:bg-slate-200 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 rounded transition-colors cursor-pointer"
+                className="px-1.5 py-0.5 text-[10px] font-mono text-fg-subtle hover:bg-hover hover:text-fg rounded transition-colors cursor-pointer"
               >
                 {Math.round(zoom * 100)}%
               </button>
@@ -200,7 +200,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
                 onClick={handleZoomIn}
                 aria-label="Zoom in"
                 title="Zoom in"
-                className="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-200 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                className="p-1 rounded text-fg-subtle hover:bg-hover hover:text-fg transition-colors cursor-pointer"
               >
                 <ZoomIn className="h-3.5 w-3.5" />
               </button>
@@ -209,7 +209,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
                   type="button"
                   onClick={handleZoomReset}
                   title="Reset"
-                  className="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-200 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="p-1 rounded text-fg-subtle hover:bg-hover hover:text-fg transition-colors cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" />
                 </button>
@@ -220,7 +220,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
           <button
             type="button"
             onClick={() => setShowSource((prev) => !prev)}
-            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-slate-600 hover:text-slate-900 hover:bg-slate-200/80 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-fg-muted hover:bg-hover hover:text-fg transition-colors cursor-pointer"
           >
             <Code2 className="h-3.5 w-3.5" />
             <span>{showSource ? "Diagram" : "Source"}</span>
@@ -229,13 +229,13 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
           <button
             type="button"
             onClick={handleCopy}
-            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-slate-600 hover:text-slate-900 hover:bg-slate-200/80 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-fg-muted hover:bg-hover hover:text-fg transition-colors cursor-pointer"
             title="Copy diagram source"
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-500" />
-                <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
+                <Check className="h-3.5 w-3.5 text-success" />
+                <span className="text-success">Copied</span>
               </>
             ) : (
               <>
@@ -249,7 +249,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
 
       {/* Diagram Body */}
       {showSource || error ? (
-        <div className="p-4 bg-slate-900 dark:bg-zinc-950 font-mono text-xs">
+        <div className="bg-[#0d0d12] p-4 font-mono text-xs">
           {error && (
             <div className="flex items-center justify-between gap-2 mb-3 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
               <div className="flex items-center gap-2">
@@ -266,19 +266,19 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
               </button>
             </div>
           )}
-          <pre className="overflow-x-auto text-slate-200 dark:text-zinc-300 leading-relaxed">
+          <pre className="overflow-x-auto text-zinc-300 leading-relaxed">
             <code>{cleanChart}</code>
           </pre>
         </div>
       ) : isLoading && !svg ? (
-        <div className="flex flex-col items-center justify-center p-8 gap-2.5 text-slate-500 dark:text-zinc-500 text-xs min-h-[140px]">
-          <Loader2 className="h-5 w-5 animate-spin text-indigo-600 dark:text-indigo-400" />
+        <div className="flex flex-col items-center justify-center p-8 gap-2.5 text-fg-muted text-xs min-h-[140px]">
+          <Loader2 className="h-5 w-5 animate-spin text-fg-subtle" />
           <span>Rendering architecture diagram…</span>
         </div>
       ) : svg ? (
         <div
           ref={containerRef}
-          className="relative overflow-x-auto p-6 bg-slate-50/50 dark:bg-zinc-950/70 flex justify-center items-center min-h-[160px]"
+          className="relative overflow-x-auto p-6 bg-canvas/50 flex justify-center items-center min-h-[160px]"
         >
           <div
             className="w-full flex justify-center items-center [&_svg]:max-w-full [&_svg]:h-auto transition-transform duration-150 origin-top"
@@ -287,7 +287,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
           />
         </div>
       ) : (
-        <div className="p-4 text-xs text-slate-500 dark:text-zinc-500">No diagram data</div>
+        <div className="p-4 text-xs text-fg-muted">No diagram data</div>
       )}
     </div>
   );

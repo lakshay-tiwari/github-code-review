@@ -1,24 +1,17 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import {
-  FolderGit2,
-  AlertTriangle,
-  RefreshCw,
-  GitBranch,
-  GitCommit,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-  MessageSquare,
-} from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CircleAlert, FolderGit2, Plus, RefreshCw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { AddRepoDialog } from "@/components/dashboard/add-repo-dialog";
+import { Tabs } from "@/components/ui/tabs";
+import { Dialog } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
+import { useToast } from "@/components/ui/toast";
+import { fieldClass } from "@/components/ui/input";
+import { RepoCard } from "@/components/dashboard/repo-card";
+import { relativeTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export interface RepositoryItem {
   id: string;
@@ -40,256 +33,402 @@ export interface RepositoryItem {
   } | null;
 }
 
-interface RepoListProps {
-  initialLoading?: boolean;
-  onCountChange?: (count: number) => void;
-}
+type Filter = "all" | "ready" | "indexing" | "failed";
 
-export function RepoList({
-  initialLoading = true,
-  onCountChange,
-}: RepoListProps) {
+/** Loads the user's repositories; refreshes while any repo is indexing */
+export function useRepositories() {
   const [repositories, setRepositories] = useState<RepositoryItem[]>([]);
-  const [isLoading, setIsLoading] = useState(initialLoading);
-  const [hasError, setHasError] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastSynced, setLastSynced] = useState<Date | null>(null);
 
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const fetchRepositories = useCallback(async (isManualRefresh = false) => {
-    if (isManualRefresh) setIsRefreshing(true);
+  const refresh = useCallback(async (manual = false) => {
+    if (manual) setIsRefreshing(true);
     try {
       const res = await fetch("/api/repositories", { cache: "no-store" });
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        setErrorMessage(
-          errorData.detail || errorData.error || "An error occurred connecting to the repository store."
-        );
-        setHasError(true);
+        const data = await res.json().catch(() => ({}));
+        setError(data.detail || data.error || "We couldn't load your repositories.");
         return;
       }
       const data = await res.json();
-      const items: RepositoryItem[] = data.repositories || data.items || [];
-      setRepositories(items);
-      onCountChange?.(items.length);
-      setHasError(false);
-      setErrorMessage(null);
-    } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : "Failed to connect to backend");
-      setHasError(true);
+      setRepositories(data.repositories || data.items || []);
+      setError(null);
+      setLastSynced(new Date());
+    } catch {
+      setError("We couldn't reach Cortex. Check that the engine is running.");
     } finally {
       setIsLoading(false);
-      if (isManualRefresh) setIsRefreshing(false);
+      if (manual) setIsRefreshing(false);
     }
-  }, [onCountChange]);
+  }, []);
 
   useEffect(() => {
-    fetchRepositories();
-  }, [fetchRepositories]);
+    const t = setTimeout(() => refresh(), 0);
+    return () => clearTimeout(t);
+  }, [refresh]);
 
+  const hasActive = repositories.some((r) => r.status === "indexing" || r.status === "pending");
+  useEffect(() => {
+    if (!hasActive) return;
+    const id = setInterval(() => refresh(), 4000);
+    return () => clearInterval(id);
+  }, [hasActive, refresh]);
+
+  return { repositories, setRepositories, isLoading, error, isRefreshing, lastSynced, refresh };
+}
+
+type RepoState = ReturnType<typeof useRepositories>;
+
+/* ------------------------------------------------------------ Status strip */
+
+export function StatusStrip({ state }: { state: RepoState }) {
+  const { repositories, isLoading, lastSynced } = state;
+  const ready = repositories.filter((r) => r.status === "ready").length;
+  const indexing = repositories.filter((r) => r.status === "indexing" || r.status === "pending").length;
+  const failed = repositories.filter((r) => r.status === "failed").length;
+
+  const health = failed > 0 ? "Needs attention" : indexing > 0 ? "Indexing" : repositories.length ? "Healthy" : "—";
+  const healthDot = failed > 0 ? "bg-danger" : indexing > 0 ? "bg-accent animate-pulse" : repositories.length ? "bg-success" : "bg-fg-subtle";
+  const healthDetail =
+    failed > 0
+      ? `${failed} failed${indexing ? ` · ${indexing} indexing` : ""}`
+      : indexing > 0
+        ? `${indexing} in progress`
+        : repositories.length
+          ? "All repositories up to date"
+          : "No repositories yet";
+
+  const items = [
+    {
+      label: "Repositories indexed",
+      value: (
+        <>
+          {ready}
+          <span className="text-fg-subtle"> / {repositories.length}</span>
+        </>
+      ),
+      detail: repositories.length ? `${Math.round((ready / Math.max(1, repositories.length)) * 100)}% ready to chat` : "Add one to get started",
+    },
+    {
+      label: "Index health",
+      value: (
+        <span className="flex items-center gap-2">
+          <span aria-hidden className={cn("h-2 w-2 rounded-full", healthDot)} />
+          {health}
+        </span>
+      ),
+      detail: healthDetail,
+    },
+    {
+      label: "Last sync",
+      value: lastSynced ? relativeTime(lastSynced.toISOString()) : "—",
+      detail: lastSynced ? lastSynced.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Not synced yet",
+    },
+  ];
+
+  return (
+    <section
+      aria-label="Workspace overview"
+      className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-line bg-raised shadow-e1"
+    >
+      {items.map((item) => (
+        <div key={item.label} className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
+          <p className="truncate text-xs text-fg-muted sm:text-[13px]">{item.label}</p>
+          {isLoading ? (
+            <>
+              <Skeleton className="mt-2 h-6 w-20" />
+              <Skeleton className="mt-2 h-3.5 w-28" />
+            </>
+          ) : (
+            <>
+              <p className="mt-1 truncate text-base font-semibold tabular-nums tracking-[-0.02em] text-fg sm:text-xl">{item.value}</p>
+              <p className="mt-0.5 truncate text-xs text-fg-subtle">{item.detail}</p>
+            </>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/* --------------------------------------------------------- Repository list */
+
+interface RepoListProps {
+  state: RepoState;
+  onAdd: () => void;
+}
+
+export function RepoList({ state, onAdd }: RepoListProps) {
+  const { repositories, setRepositories, isLoading, error, isRefreshing, refresh } = state;
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [pendingRemove, setPendingRemove] = useState<RepositoryItem | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const toast = useToast();
+
+  // "/" focuses search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === "/" && !/input|textarea|select/i.test(t.tagName) && !t.isContentEditable) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const counts = useMemo(
+    () => ({
+      all: repositories.length,
+      ready: repositories.filter((r) => r.status === "ready").length,
+      indexing: repositories.filter((r) => r.status === "indexing" || r.status === "pending").length,
+      failed: repositories.filter((r) => r.status === "failed").length,
+    }),
+    [repositories]
+  );
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return repositories.filter((r) => {
+      const matchesFilter =
+        filter === "all" ||
+        (filter === "indexing" ? r.status === "indexing" || r.status === "pending" : r.status === filter);
+      const matchesQuery = !q || `${r.owner}/${r.name}`.toLowerCase().includes(q);
+      return matchesFilter && matchesQuery;
+    });
+  }, [repositories, query, filter]);
+
+  const handleReindex = async (repo: RepositoryItem) => {
+    try {
+      const res = await fetch(`/api/repositories/${repo.id}/reindex`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast({
+          variant: "error",
+          title: "Couldn't start re-indexing",
+          description: typeof data.detail === "string" ? data.detail : "Please try again in a moment.",
+        });
+        return;
+      }
+      toast({ title: "Re-indexing started", description: `${repo.owner}/${repo.name} will be refreshed shortly.` });
+      refresh();
+    } catch {
+      toast({ variant: "error", title: "Couldn't reach Cortex", description: "Check that the engine is running." });
+    }
+  };
+
+  const confirmRemove = async () => {
+    if (!pendingRemove) return;
+    setIsRemoving(true);
+    const repo = pendingRemove;
+    try {
+      const res = await fetch(`/api/repositories/${repo.id}`, { method: "DELETE" });
+      if (!res.ok && res.status !== 204) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(typeof data.detail === "string" ? data.detail : "Please try again.");
+      }
+      setRepositories((list) => list.filter((r) => r.id !== repo.id));
+      toast({ variant: "success", title: "Repository removed", description: `${repo.owner}/${repo.name}` });
+      setPendingRemove(null);
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: "Couldn't remove repository",
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  /* Loading */
   if (isLoading) {
     return (
-      <div className="space-y-4" aria-label="Loading repositories">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-9 w-32" />
+      <div className="space-y-4" aria-busy="true" aria-label="Loading repositories">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-9 w-full max-w-xs rounded-lg" />
+          <Skeleton className="ml-auto h-8 w-64 rounded-lg" />
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-44 w-full" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-[136px] rounded-xl border border-line bg-raised p-4">
+              <div className="flex gap-3">
+                <Skeleton className="h-8 w-8 rounded-lg" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3 w-20" />
+                </div>
+              </div>
+              <Skeleton className="mt-12 h-3 w-40" />
+            </div>
+          ))}
         </div>
       </div>
     );
   }
 
-  if (hasError) {
+  /* Error */
+  if (error && repositories.length === 0) {
     return (
-      <div className="rounded-2xl border-2 border-red-600 bg-red-50 text-center py-12 px-6 shadow-[4px_4px_0_0_#dc2626] dark:border dark:border-red-900/50 dark:bg-red-950/20 dark:shadow-none">
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400">
-            <AlertTriangle className="h-6 w-6" />
-          </div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-            Unable to load repositories
-          </h3>
-          <p className="max-w-md text-xs text-slate-600 dark:text-zinc-400">
-            {errorMessage || "An error occurred connecting to the repository store. Please try again."}
-          </p>
-          <div className="mt-2 flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setIsLoading(true);
-                setHasError(false);
-                fetchRepositories();
-              }}
-              className="gap-2"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Retry</span>
-            </Button>
-            <AddRepoDialog onSuccess={() => fetchRepositories(false)} />
-          </div>
-        </div>
+      <div className="flex flex-col items-center rounded-xl border border-line bg-raised px-6 py-14 text-center shadow-e1">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-danger-soft text-danger">
+          <CircleAlert className="h-5 w-5" />
+        </span>
+        <h3 className="mt-4 text-[15px] font-semibold text-fg">We couldn&apos;t load your repositories</h3>
+        <p className="mt-1 max-w-sm text-sm text-fg-muted">{error}</p>
+        <Button variant="secondary" size="sm" className="mt-5" onClick={() => refresh(true)} isLoading={isRefreshing}>
+          {!isRefreshing && <RefreshCw className="h-3.5 w-3.5" />}
+          Try again
+        </Button>
       </div>
     );
   }
 
+  /* Empty */
   if (repositories.length === 0) {
     return (
-      <div className="rounded-2xl border-2 border-dashed border-slate-900/40 bg-surface/60 text-center py-16 px-6 dark:border-zinc-800 dark:bg-zinc-900/30">
-        <div className="flex flex-col items-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-brand-fg mb-5 pop-sm dark:bg-zinc-800/80 dark:text-zinc-400 dark:border-zinc-700/50">
-            <FolderGit2 className="h-7 w-7" />
-          </div>
-
-          <h3 className="text-2xl font-bold tracking-[-0.03em] text-slate-900 dark:font-semibold dark:text-white">
-            No repositories indexed yet
-          </h3>
-
-          <p className="mt-2 max-w-md text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-            Submit any public GitHub repository. Cortex will validate its structure,
-            extract code symbols, and dispatch background ingestion jobs.
-          </p>
-
-          <div className="mt-6 flex flex-col sm:flex-row items-center gap-3">
-            <AddRepoDialog onSuccess={() => fetchRepositories(false)} />
-          </div>
-        </div>
+      <div className="relative overflow-hidden rounded-xl border border-dashed border-line-strong px-6 py-16 text-center">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-48 w-96 rounded-full bg-accent/10 blur-3xl" />
+        <span className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-raised text-fg-muted shadow-e2">
+          <FolderGit2 className="h-5 w-5" />
+        </span>
+        <h3 className="relative mt-5 text-base font-semibold tracking-[-0.01em] text-fg">Connect your first repository</h3>
+        <p className="relative mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-fg-muted">
+          Paste a public GitHub link. Cortex indexes the code so you can ask questions and get answers cited to the exact line.
+        </p>
+        <Button className="relative mt-6" onClick={onAdd}>
+          <Plus className="h-4 w-4" />
+          Add repository
+        </Button>
+        <ol className="relative mx-auto mt-8 flex max-w-md flex-col justify-center gap-2 text-left text-[13px] text-fg-muted sm:flex-row sm:gap-6">
+          {["Paste a GitHub URL", "We index the code", "Ask anything"].map((s, i) => (
+            <li key={s} className="flex items-center gap-2">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line-strong text-[11px] font-medium text-fg-subtle">
+                {i + 1}
+              </span>
+              {s}
+            </li>
+          ))}
+        </ol>
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h2 className="inline-flex -rotate-1 rounded-md bg-surface px-3 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-slate-900 pop-sm dark:rotate-0 dark:border-transparent dark:bg-transparent dark:p-0 dark:shadow-none dark:text-indigo-400">
-            Connected codebases · {repositories.length}
-          </h2>
+    <div className="space-y-4">
+      {/* Toolbar */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative w-full sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+            placeholder="Filter repositories"
+            aria-label="Filter repositories"
+            className={cn(fieldClass, "h-9 border-line-strong pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden")}
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear filter"
+              className="focus-ring absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-fg-subtle hover:text-fg"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <Kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">/</Kbd>
+          )}
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto sm:ml-auto">
+          <Tabs<Filter>
+            aria-label="Filter by status"
+            controls="repo-grid"
+            value={filter}
+            onValueChange={setFilter}
+            items={[
+              { value: "all", label: "All", count: counts.all },
+              { value: "ready", label: "Ready", count: counts.ready },
+              { value: "indexing", label: "Indexing", count: counts.indexing },
+              { value: "failed", label: "Failed", count: counts.failed },
+            ]}
+          />
           <Button
             variant="ghost"
-            size="sm"
-            onClick={() => fetchRepositories(true)}
-            className="h-8 w-8 p-0 text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
-            title="Refresh repository list"
+            size="icon-sm"
+            onClick={() => refresh(true)}
+            aria-label="Refresh repositories"
+            title="Refresh"
           >
-            <RefreshCw
-              className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
-            />
+            <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
           </Button>
         </div>
-        <AddRepoDialog onSuccess={() => fetchRepositories(false)} />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {repositories.map((repo) => (
-          <Card
-            key={repo.id}
-            className="press dark:hover:border-zinc-700 flex flex-col justify-between"
-          >
-            <CardContent className="space-y-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-mono text-[11px] text-slate-500 dark:text-zinc-500 truncate">{repo.owner} /</div>
-                  <h3 className="mt-0.5 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:font-semibold dark:text-white truncate flex items-center gap-1.5">
-                    <span>{repo.name}</span>
-                    <a
-                      href={repo.github_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors"
-                      title="Open on GitHub"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </h3>
-                </div>
-
-                {repo.status === "ready" && (
-                  <div className="flex items-center gap-1.5">
-                    <Badge variant="success" className="gap-1 text-[10px]">
-                      <CheckCircle2 className="h-2.5 w-2.5" />
-                      <span>Ready</span>
-                    </Badge>
-                    <Link
-                      href={`/dashboard/chat?repo_id=${repo.id}`}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-fg bg-brand hover:bg-brand-hover border border-slate-900 dark:border-transparent px-2.5 py-0.5 rounded-full transition-colors"
-                    >
-                      <MessageSquare className="h-2.5 w-2.5" />
-                      <span>Chat</span>
-                    </Link>
-                  </div>
-                )}
-                {repo.status === "indexing" && (
-                  <Badge variant="warning" className="gap-1 text-[10px]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-ping" />
-                    <span>Indexing</span>
-                  </Badge>
-                )}
-                {repo.status === "pending" && (
-                  <Badge variant="secondary" className="gap-1 text-[10px]">
-                    <Clock className="h-2.5 w-2.5" />
-                    <span>Queued</span>
-                  </Badge>
-                )}
-                {repo.status === "failed" && (
-                  <Badge variant="destructive" className="gap-1 text-[10px]">
-                    <AlertCircle className="h-2.5 w-2.5" />
-                    <span>Failed</span>
-                  </Badge>
-                )}
-              </div>
-
-              {/* Branch and commit info */}
-              <div className="flex items-center gap-3 border-t border-dashed border-slate-300 pt-3.5 text-xs text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
-                <div className="flex items-center gap-1">
-                  <GitBranch className="h-3.5 w-3.5 text-slate-400 dark:text-zinc-500" />
-                  <span className="font-mono text-[11px]">
-                    {repo.default_branch}
-                  </span>
-                </div>
-                {repo.latest_commit_sha && (
-                  <div className="flex items-center gap-1">
-                    <GitCommit className="h-3.5 w-3.5 text-slate-400 dark:text-zinc-500" />
-                    <span className="font-mono text-[11px] text-slate-700 dark:text-zinc-300">
-                      {repo.latest_commit_sha.slice(0, 7)}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Progress bar if actively indexing or queued */}
-              {(repo.status === "indexing" || repo.status === "pending") &&
-                repo.latest_job && (
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                      <span className="truncate">
-                        {repo.latest_job.current_step || "Queueing..."}
-                      </span>
-                      <span>{repo.latest_job.progress}%</span>
-                    </div>
-                    <div className="w-full bg-slate-100 border-[1.5px] border-slate-900 dark:border-0 dark:bg-zinc-800 rounded-full h-2.5 dark:h-1.5 overflow-hidden">
-                      <div
-                        className="bg-brand dark:bg-indigo-500 h-full rounded-full transition-all duration-500"
-                        style={{ width: `${Math.max(5, repo.latest_job.progress)}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-              {/* Error display */}
-              {repo.status === "failed" && repo.error_message && (
-                <div className="rounded-lg border border-red-300 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-2.5 text-[11px] text-red-700 dark:text-red-300">
-                  {repo.error_message}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        ))}
+      {/* Grid */}
+      <div id="repo-grid" role="tabpanel" aria-label="Repositories">
+        {visible.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
+            <p className="text-sm font-medium text-fg">No repositories match</p>
+            <p className="mt-1 text-[13px] text-fg-muted">Try a different name or status filter.</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-4"
+              onClick={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {visible.map((repo) => (
+              <li key={repo.id} className="animate-fade-in-up">
+                <RepoCard repo={repo} onReindex={handleReindex} onRemove={setPendingRemove} />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
+
+      <Dialog
+        open={!!pendingRemove}
+        onClose={() => !isRemoving && setPendingRemove(null)}
+        dismissible={!isRemoving}
+        size="sm"
+        title="Remove repository?"
+        description={
+          pendingRemove ? (
+            <>
+              <span className="font-medium text-fg">
+                {pendingRemove.owner}/{pendingRemove.name}
+              </span>{" "}
+              and its index will be removed. Chat threads for this repository will no longer be available.
+            </>
+          ) : null
+        }
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setPendingRemove(null)} disabled={isRemoving}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={confirmRemove} isLoading={isRemoving}>
+              Remove
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

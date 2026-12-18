@@ -1,12 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
-import { Plus, X, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, CircleAlert, CircleCheck } from "lucide-react";
 import { GitHubIcon } from "@/components/icons/github";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog } from "@/components/ui/dialog";
+import { IndexProgress } from "@/components/dashboard/index-progress";
 
 interface AddRepoDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
 }
 
@@ -15,41 +20,89 @@ interface SubmittedRepo {
   owner: string;
   name: string;
   default_branch: string;
-  latest_commit_sha?: string | null;
   status: string;
-  latest_job?: {
-    id: string;
-    status: string;
-  } | null;
+  latest_job?: { id: string; status: string; progress?: number; current_step?: string | null } | null;
 }
 
-export function AddRepoDialog({ onSuccess }: AddRepoDialogProps) {
-  const [isOpen, setIsOpen] = useState(false);
+interface JobState {
+  status: string;
+  progress: number;
+  current_step: string | null;
+  error_details?: string | null;
+}
+
+const GITHUB_RE = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+?)(?:\.git)?\/?$/;
+
+/** Accepts full URLs, github.com/owner/repo, or owner/repo shorthand */
+function normalizeRepoUrl(input: string): string | null {
+  const v = input.trim();
+  if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(v)) return `https://github.com/${v}`;
+  const m = v.match(GITHUB_RE);
+  return m ? `https://github.com/${m[1]}/${m[2]}` : null;
+}
+
+const EXAMPLES = ["fastapi/fastapi", "psf/requests", "vercel/next.js"];
+
+export function AddRepoDialog({ open, onOpenChange, onSuccess }: AddRepoDialogProps) {
   const [repoUrl, setRepoUrl] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedRepo, setSubmittedRepo] = useState<SubmittedRepo | null>(null);
+  const [submitted, setSubmitted] = useState<SubmittedRepo | null>(null);
+  const [job, setJob] = useState<JobState | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const validateGitHubUrl = (url: string) => {
-    const githubRegex =
-      /^https?:\/\/(?:www\.)?github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+(?:\.git)?\/?$/;
-    return githubRegex.test(url.trim());
+  const reset = () => {
+    setRepoUrl("");
+    setError("");
+    setIsSubmitting(false);
+    setSubmitted(null);
+    setJob(null);
   };
+
+  const close = () => {
+    onOpenChange(false);
+    setTimeout(reset, 200);
+  };
+
+  // Poll the ingestion job once a repo has been submitted
+  const jobId = submitted?.latest_job?.id;
+  useEffect(() => {
+    if (!open || !jobId) return;
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/jobs/${jobId}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data: JobState = await res.json();
+        if (cancelled) return;
+        setJob(data);
+        if (data.status === "completed" || data.status === "failed") {
+          clearInterval(id);
+          onSuccess?.();
+        }
+      } catch {
+        /* keep polling */
+      }
+    };
+    const id = setInterval(poll, 2000);
+    poll();
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [open, jobId, onSuccess]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    const trimmed = repoUrl.trim();
-    if (!trimmed) {
-      setError("Please provide a GitHub repository URL");
+    if (!repoUrl.trim()) {
+      setError("Paste a GitHub repository link to continue.");
       return;
     }
-
-    if (!validateGitHubUrl(trimmed)) {
-      setError(
-        "Must be a valid public GitHub URL (e.g. https://github.com/fastapi/fastapi)"
-      );
+    const url = normalizeRepoUrl(repoUrl);
+    if (!url) {
+      setError("That doesn't look like a GitHub repository. Try github.com/owner/repo.");
       return;
     }
 
@@ -58,167 +111,137 @@ export function AddRepoDialog({ onSuccess }: AddRepoDialogProps) {
       const res = await fetch("/api/repositories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ github_url: trimmed }),
+        body: JSON.stringify({ github_url: url }),
       });
-
-      const data = await res.json();
-
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.detail || data.error || "Failed to submit repository");
-        setIsSubmitting(false);
+        setError(
+          typeof data.detail === "string"
+            ? data.detail
+            : data.error || "We couldn't add this repository. Please try again."
+        );
         return;
       }
-
-      setSubmittedRepo(data);
+      setSubmitted(data);
       onSuccess?.();
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Network error connecting to Cortex API"
-      );
+    } catch {
+      setError("We couldn't reach Cortex. Check your connection and try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleClose = () => {
-    setIsOpen(false);
-    setRepoUrl("");
-    setError("");
-    setSubmittedRepo(null);
-  };
+  const done = job?.status === "completed" || submitted?.status === "ready";
+  const failed = job?.status === "failed";
 
-  return (
-    <>
-      <Button onClick={() => setIsOpen(true)} className="gap-2">
-        <Plus className="h-4 w-4" />
-        <span>Add Repository</span>
-      </Button>
-
-      {isOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/70 backdrop-blur-sm p-4"
-        >
-          <div className="relative w-full max-w-lg rounded-2xl bg-surface p-7 pop dark:bg-zinc-900 dark:shadow-2xl">
-            {/* Close button */}
-            <button
-              onClick={handleClose}
-              aria-label="Close dialog"
-              className="absolute right-4 top-4 text-slate-400 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            <div className="flex items-center gap-3 mb-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-brand-fg pop-sm dark:bg-zinc-800 dark:text-indigo-400">
-                <GitHubIcon className="h-5 w-5" />
-              </span>
-              <h2 id="dialog-title" className="text-xl font-bold tracking-[-0.03em] text-slate-900 dark:font-semibold dark:text-white">
-                Index Public GitHub Repository
-              </h2>
-            </div>
-
-            <p className="text-sm text-slate-600 dark:text-zinc-400 mb-6">
-              Enter the URL of any public GitHub codebase. Cortex will validate, clone, and dispatch a background indexing job.
-            </p>
-
-            {submittedRepo ? (
-              <div className="rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/20 p-4 text-xs">
-                <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-medium mb-1">
-                  <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Repository Submitted &amp; Enqueued</span>
-                </div>
-                <div className="space-y-1.5 mt-3 text-slate-700 dark:text-zinc-300">
-                  <p>
-                    Target:{" "}
-                    <code className="font-mono text-slate-900 bg-slate-200/80 dark:text-white dark:bg-zinc-950 px-1.5 py-0.5 rounded">
-                      {submittedRepo.owner}/{submittedRepo.name}
-                    </code>
-                  </p>
-                  <p>
-                    Branch:{" "}
-                    <span className="text-slate-500 dark:text-zinc-400 font-mono">
-                      {submittedRepo.default_branch}
-                    </span>
-                  </p>
-                  {submittedRepo.latest_commit_sha && (
-                    <p>
-                      Commit:{" "}
-                      <span className="text-indigo-600 dark:text-indigo-400 font-mono text-[11px]">
-                        {submittedRepo.latest_commit_sha.slice(0, 7)}
-                      </span>
-                    </p>
-                  )}
-                  {submittedRepo.latest_job && (
-                    <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-1">
-                      Job ID:{" "}
-                      <span className="font-mono text-slate-700 dark:text-zinc-300">
-                        {submittedRepo.latest_job.id}
-                      </span>{" "}
-                      ({submittedRepo.latest_job.status})
-                    </p>
-                  )}
-                </div>
-                <div className="mt-4 flex justify-end">
-                  <Button variant="outline" size="sm" onClick={handleClose}>
-                    Done
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <Input
-                  label="GitHub Repository URL"
-                  placeholder="https://github.com/psf/requests"
-                  value={repoUrl}
-                  disabled={isSubmitting}
-                  onChange={(e) => {
-                    setRepoUrl(e.target.value);
-                    if (error) setError("");
-                  }}
-                  helperText="Only public repositories with read permissions are supported currently."
-                />
-
-                {error && (
-                  <div className="flex items-center gap-2 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-2.5 rounded-lg">
-                    <AlertCircle className="h-4 w-4 shrink-0" />
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={handleClose}
-                    disabled={isSubmitting}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting || !repoUrl.trim()}
-                    className="gap-2"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Validating...</span>
-                      </>
-                    ) : (
-                      <span>Submit Codebase</span>
-                    )}
-                  </Button>
-                </div>
-              </form>
+  // ----------------------------------------------------------- Submitted view
+  if (submitted) {
+    return (
+      <Dialog
+        open={open}
+        onClose={close}
+        icon={done ? <CircleCheck className="h-4 w-4 text-success" /> : failed ? <CircleAlert className="h-4 w-4 text-danger" /> : <GitHubIcon className="h-4 w-4" />}
+        title={done ? "Repository ready" : failed ? "Indexing didn't finish" : "Indexing repository"}
+        description={
+          done
+            ? "Everything is indexed. You can start asking questions."
+            : failed
+              ? "Something went wrong while indexing. You can retry from the repository menu."
+              : "This usually takes a minute or two. You can close this window — indexing continues in the background."
+        }
+        footer={
+          <>
+            <Button variant="ghost" onClick={close}>
+              {done || failed ? "Close" : "Continue in background"}
+            </Button>
+            {done && (
+              <Link
+                href={`/dashboard/chat?repo_id=${submitted.id}`}
+                className="focus-ring inline-flex h-9 items-center gap-2 rounded-[var(--cta-radius)] bg-brand-fill px-3.5 text-sm font-medium text-brand-fg shadow-e1 hover:brightness-110"
+              >
+                Start chatting
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             )}
+          </>
+        }
+      >
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <div className="mb-3 flex items-center gap-2 text-sm">
+            <GitHubIcon className="h-4 w-4 text-fg-muted" />
+            <span className="truncate font-medium text-fg">
+              <span className="text-fg-muted">{submitted.owner} / </span>
+              {submitted.name}
+            </span>
+            <span className="ml-auto truncate font-mono text-xs text-fg-subtle">{submitted.default_branch}</span>
           </div>
+          {failed ? (
+            <p className="text-[13px] text-danger">{job?.error_details || "Indexing failed."}</p>
+          ) : (
+            <IndexProgress
+              progress={done ? 100 : (job?.progress ?? submitted.latest_job?.progress ?? 0)}
+              step={done ? "completed" : (job?.current_step ?? submitted.latest_job?.current_step ?? "queued")}
+            />
+          )}
         </div>
-      )}
-    </>
+      </Dialog>
+    );
+  }
+
+  // --------------------------------------------------------------- Form view
+  return (
+    <Dialog
+      open={open}
+      onClose={close}
+      dismissible={!isSubmitting}
+      initialFocus={inputRef}
+      icon={<GitHubIcon className="h-4 w-4" />}
+      title="Add a repository"
+      description="Cortex will clone, parse and embed a public GitHub repository so you can ask questions about it."
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <Input
+          ref={inputRef}
+          id="repo-url"
+          label="Repository URL"
+          placeholder="https://github.com/owner/repository"
+          value={repoUrl}
+          onChange={(e) => {
+            setRepoUrl(e.target.value);
+            if (error) setError("");
+          }}
+          error={error}
+          disabled={isSubmitting}
+          autoComplete="off"
+          spellCheck={false}
+          leading={<GitHubIcon className="h-4 w-4" />}
+        />
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-subtle">
+          <span>Try</span>
+          {EXAMPLES.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => {
+                setRepoUrl(`https://github.com/${ex}`);
+                setError("");
+              }}
+              className="focus-ring rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-fg-muted transition-colors hover:border-line-strong hover:text-fg"
+            >
+              {ex}
+            </button>
+          ))}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-line pt-4">
+          <Button variant="ghost" onClick={close} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={isSubmitting} disabled={!repoUrl.trim()}>
+            {isSubmitting ? "Adding…" : "Add repository"}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

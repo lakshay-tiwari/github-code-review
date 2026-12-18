@@ -1,91 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { MessageSquare, Plus } from "lucide-react";
 import { DashboardHeader } from "@/components/dashboard/header";
-import { RepoList } from "@/components/dashboard/repo-list";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Database, GitFork, ShieldCheck } from "lucide-react";
+import { RepoList, StatusStrip, useRepositories } from "@/components/dashboard/repo-list";
+import { AddRepoDialog } from "@/components/dashboard/add-repo-dialog";
+import { Button } from "@/components/ui/button";
+import { useRegisterCommands, type Command } from "@/components/command/command-palette";
 
 export default function DashboardPage() {
-  const [activeCount, setActiveCount] = useState<number | null>(null);
+  const state = useRepositories();
+  const [addOpen, setAddOpen] = useState(false);
+  const router = useRouter();
+  const { refresh, repositories } = state;
+  const onAdded = useCallback(() => refresh(), [refresh]);
+
+  const commands = useMemo<Command[]>(
+    () => [
+      {
+        id: "add-repo",
+        label: "Add repository",
+        group: "Actions",
+        icon: Plus,
+        keywords: "new index github connect",
+        run: () => setAddOpen(true),
+      },
+      ...repositories
+        .filter((r) => r.status === "ready")
+        .map<Command>((r) => ({
+          id: `chat-${r.id}`,
+          label: `Chat with ${r.name}`,
+          hint: `${r.owner}/${r.name}`,
+          group: "Repositories",
+          icon: MessageSquare,
+          run: () => router.push(`/dashboard/chat?repo_id=${r.id}`),
+        })),
+    ],
+    [repositories, router]
+  );
+  useRegisterCommands("dashboard", commands);
 
   return (
     <>
       <DashboardHeader
         title="Repositories"
-        subtitle="Manage and index your public GitHub codebases"
+        subtitle="Index public GitHub codebases and chat with them"
+        actions={
+          <Button size="sm" onClick={() => setAddOpen(true)}>
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">Add repository</span>
+            <span className="sm:hidden">Add</span>
+          </Button>
+        }
       />
 
-      <main className="flex-1 p-6 lg:p-8 space-y-10 max-w-7xl w-full">
-        {/* Metric / Status Cards */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          <Card className="p-5">
-            <CardContent className="p-0 flex items-start justify-between">
-              <div>
-                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500 dark:text-zinc-500">
-                  Active Repositories
-                </p>
-                <p className="text-4xl font-bold tracking-[-0.04em] text-slate-900 dark:font-semibold dark:text-white mt-2">
-                  {activeCount !== null ? activeCount : "..."}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5">
-                  Phase 4 Ingestion Pipeline
-                </p>
-              </div>
-              <div className="h-11 w-11 rounded-xl border-2 border-slate-900 bg-brand text-brand-fg shadow-[2px_2px_0_0_#121211] dark:h-10 dark:w-10 dark:rounded-lg dark:border dark:border-zinc-800 dark:bg-zinc-900 dark:text-indigo-400 dark:shadow-none flex items-center justify-center shrink-0">
-                <GitFork className="h-5 w-5" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="p-5">
-            <CardContent className="p-0 flex items-start justify-between">
-              <div>
-                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500 dark:text-zinc-500">
-                  Vector Store (Qdrant)
-                </p>
-                <div className="flex items-center gap-2 mt-3">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  <span className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Online</span>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5">
-                  Port 6333 / Local Docker
-                </p>
-              </div>
-              <div className="h-11 w-11 rounded-xl border-2 border-slate-900 bg-brand text-brand-fg shadow-[2px_2px_0_0_#121211] dark:h-10 dark:w-10 dark:rounded-lg dark:border dark:border-zinc-800 dark:bg-zinc-900 dark:text-indigo-400 dark:shadow-none flex items-center justify-center shrink-0">
-                <Database className="h-5 w-5" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="p-5">
-            <CardContent className="p-0 flex items-start justify-between">
-              <div>
-                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500 dark:text-zinc-500">
-                  Authentication &amp; Scope
-                </p>
-                <div className="flex items-center gap-1.5 mt-3">
-                  <Badge variant="success" className="text-[11px] py-0 px-2">
-                    Clerk Verified
-                  </Badge>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5">
-                  Server-side token protection
-                </p>
-              </div>
-              <div className="h-11 w-11 rounded-xl border-2 border-slate-900 bg-brand text-brand-fg shadow-[2px_2px_0_0_#121211] dark:h-10 dark:w-10 dark:rounded-lg dark:border dark:border-zinc-800 dark:bg-zinc-900 dark:text-indigo-400 dark:shadow-none flex items-center justify-center shrink-0">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Repository List Section */}
-        <div>
-          <RepoList onCountChange={setActiveCount} />
-        </div>
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {(state.isLoading || repositories.length > 0) && <StatusStrip state={state} />}
+        <RepoList state={state} onAdd={() => setAddOpen(true)} />
       </main>
+
+      <AddRepoDialog open={addOpen} onOpenChange={setAddOpen} onSuccess={onAdded} />
     </>
   );
 }

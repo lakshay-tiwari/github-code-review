@@ -1,7 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { DashboardSidebar } from "@/components/dashboard/sidebar";
+import { DashboardShell } from "@/components/dashboard/app-shell";
+import { CommandPaletteProvider } from "@/components/command/command-palette";
+import { ToastProvider } from "@/components/ui/toast";
 
 export default function DashboardLayout({
   children,
@@ -12,22 +14,16 @@ export default function DashboardLayout({
   const isChatRoute =
     pathname === "/dashboard/chat" || pathname?.startsWith("/dashboard/chat/");
 
-  if (isChatRoute) {
-    // Chat workspace manages its own 3-column resizable layout
-    return (
-      <div className="h-dvh w-full overflow-hidden bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 flex flex-col transition-colors">
-        {children}
-      </div>
-    );
-  }
-
   return (
-    <div className="flex min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 transition-colors">
-      {/* Sidebar navigation */}
-      <DashboardSidebar />
-
-      {/* Main content pane */}
-      <div className="flex-1 flex flex-col min-w-0">{children}</div>
-    </div>
+    <ToastProvider>
+      <CommandPaletteProvider>
+        {isChatRoute ? (
+          // Chat workspace manages its own rail + threads + conversation layout
+          <div className="flex h-dvh w-full flex-col overflow-hidden bg-canvas text-fg">{children}</div>
+        ) : (
+          <DashboardShell>{children}</DashboardShell>
+        )}
+      </CommandPaletteProvider>
+    </ToastProvider>
   );
 }

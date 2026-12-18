@@ -18,7 +18,7 @@ describe("Button component", () => {
   it("applies outline variant classes when specified", () => {
     render(<Button variant="outline">Outline</Button>);
     const button = screen.getByRole("button", { name: /outline/i });
-    expect(button.className).toContain("border-zinc-700");
+    expect(button.className).toContain("border-line-strong");
   });
 
   it("handles loading state by disabling button and showing spinner", () => {

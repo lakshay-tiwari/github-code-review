@@ -1,7 +1,11 @@
 "use client";
 
-import React from "react";
-import { Plus, Trash2, MessageSquare, PanelLeftClose } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { MessageSquare, PanelLeftClose, Search, SquarePen, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { relativeTime } from "@/lib/format";
+import { Tooltip } from "@/components/ui/tooltip";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export interface Repository {
   id: string;
@@ -9,6 +13,9 @@ export interface Repository {
   owner: string;
   default_branch: string;
   status: string;
+  github_url?: string;
+  latest_commit_sha?: string | null;
+  latest_job?: { progress?: number; current_step?: string | null } | null;
 }
 
 export interface Conversation {
@@ -16,12 +23,13 @@ export interface Conversation {
   repository_id: string;
   title: string;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface ChatHistorySidebarProps {
   repositories: Repository[];
   selectedRepoId: string;
-  onSelectRepo: (repoId: string) => void;
+  onSelectRepo?: (repoId: string) => void;
   conversations: Conversation[];
   activeConvId: string;
   onSelectConv: (convId: string) => void;
@@ -29,12 +37,26 @@ export interface ChatHistorySidebarProps {
   onDeleteConv: (convId: string) => void;
   showCollapseButton?: boolean;
   onCollapse?: () => void;
+  isLoading?: boolean;
+  className?: string;
 }
 
+function groupLabel(iso: string, now: number): string {
+  const d = new Date(iso);
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.floor((today.getTime() - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (diffDays <= 0) return "Today";
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays < 7) return "Previous 7 days";
+  if (diffDays < 30) return "Previous 30 days";
+  return "Older";
+}
+
+/** Collapsible list of chat threads for the selected repository */
 export function ChatHistorySidebar({
   repositories,
   selectedRepoId,
-  onSelectRepo,
   conversations,
   activeConvId,
   onSelectConv,
@@ -42,116 +64,142 @@ export function ChatHistorySidebar({
   onDeleteConv,
   showCollapseButton = false,
   onCollapse,
+  isLoading = false,
+  className,
 }: ChatHistorySidebarProps) {
-  return (
-    <aside className="w-full h-full flex flex-col bg-slate-100/50 dark:bg-zinc-950/80 overflow-hidden select-none transition-colors">
-      {/* Active Repo selector */}
-      <div className="p-4 border-b-2 border-slate-900 dark:border-b dark:border-zinc-800/80 shrink-0">
-        <label
-          htmlFor="active-repo-select"
-          className="font-mono text-[10px] font-medium text-slate-500 dark:text-zinc-500 uppercase tracking-[0.2em] block mb-2"
-        >
-          Active Repository
-        </label>
-        <select
-          id="active-repo-select"
-          className="w-full rounded-xl bg-surface dark:bg-zinc-900 border-2 border-slate-900 shadow-[2px_2px_0_0_#121211] dark:border dark:border-zinc-800 dark:shadow-none px-3 py-2 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-300 dark:focus:ring-1 dark:focus:ring-indigo-500 dark:focus:border-indigo-500 transition-colors appearance-none cursor-pointer"
-          value={selectedRepoId}
-          onChange={(e) => onSelectRepo(e.target.value)}
-        >
-          {repositories.length === 0 ? (
-            <option value="">No repositories indexed</option>
-          ) : (
-            repositories.map((repo) => (
-              <option key={repo.id} value={repo.id}>
-                {repo.owner}/{repo.name}
-              </option>
-            ))
-          )}
-        </select>
-      </div>
+  const [query, setQuery] = useState("");
+  const repo = repositories.find((r) => r.id === selectedRepoId);
+  const [now] = useState(() => Date.now());
 
-      {/* Conversations header */}
-      <div className="flex items-center justify-between px-4 py-3 shrink-0 border-b border-slate-300 dark:border-zinc-800/40">
-        <span className="font-mono text-[10px] font-medium text-slate-500 dark:text-zinc-500 uppercase tracking-[0.2em]">
-          Threads
-        </span>
-        <div className="flex items-center gap-1.5">
+  const groups = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = conversations.filter((c) => !q || c.title.toLowerCase().includes(q));
+    const map = new Map<string, Conversation[]>();
+    list.forEach((c) => {
+      const key = groupLabel(c.updated_at || c.created_at, now);
+      map.set(key, [...(map.get(key) ?? []), c]);
+    });
+    return Array.from(map.entries());
+  }, [conversations, query, now]);
+
+  return (
+    <aside aria-label="Chat threads" className={cn("flex h-full w-full flex-col overflow-hidden bg-surface", className)}>
+      {/* Header */}
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[13px] font-semibold text-fg">Threads</h2>
+          {repo && (
+            <p className="truncate text-xs text-fg-subtle">
+              {repo.owner}/{repo.name}
+            </p>
+          )}
+        </div>
+        <Tooltip content="New thread" side="bottom">
           <button
             type="button"
             onClick={onNewConv}
-            disabled={!selectedRepoId}
             aria-label="New chat thread"
-            className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-fg dark:font-normal dark:text-zinc-400 dark:hover:text-white disabled:opacity-40 transition-colors bg-brand hover:bg-brand-hover dark:bg-zinc-800/60 dark:hover:bg-zinc-700/60 border-[1.5px] border-slate-900 dark:border dark:border-zinc-700/60 rounded-full dark:rounded-lg px-2.5 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500 cursor-pointer disabled:cursor-not-allowed"
+            className="focus-ring rounded-md p-1.5 text-fg-muted transition-colors hover:bg-hover hover:text-fg"
           >
-            <Plus className="h-3 w-3" />
-            <span>New</span>
+            <SquarePen className="h-4 w-4" />
           </button>
-
-          {showCollapseButton && onCollapse && (
+        </Tooltip>
+        {showCollapseButton && onCollapse && (
+          <Tooltip content="Hide threads" side="bottom">
             <button
               type="button"
               onClick={onCollapse}
               aria-label="Collapse Chat History"
-              title="Collapse Chat History"
-              className="p-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-500 dark:hover:text-zinc-200 dark:hover:bg-zinc-900 border border-transparent hover:border-slate-200 dark:hover:border-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-indigo-500 cursor-pointer"
+              className="focus-ring rounded-md p-1.5 text-fg-muted transition-colors hover:bg-hover hover:text-fg"
             >
-              <PanelLeftClose className="h-3.5 w-3.5" />
+              <PanelLeftClose className="h-4 w-4" />
             </button>
-          )}
-        </div>
+          </Tooltip>
+        )}
       </div>
 
-      {/* Conversations list (independent scroll container) */}
-      <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5 min-h-0">
-        {conversations.length === 0 ? (
-          <div className="text-center py-8 px-4">
-            <MessageSquare className="h-6 w-6 text-slate-300 dark:text-zinc-700 mx-auto mb-2" />
-            <p className="text-xs text-slate-500 dark:text-zinc-600">No threads yet. Start a new chat.</p>
+      {/* Search */}
+      {conversations.length > 4 && (
+        <div className="shrink-0 px-3 pt-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search threads"
+              aria-label="Search threads"
+              className="h-8 w-full rounded-lg border border-line bg-canvas pl-8 pr-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-accent focus:shadow-glow focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
           </div>
-        ) : (
-          conversations.map((conv) => (
-            <div
-              key={conv.id}
-              role="button"
-              tabIndex={0}
-              className={`group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs cursor-pointer transition-all ${
-                activeConvId === conv.id
-                  ? "bg-surface text-slate-900 border-[1.5px] border-slate-900 font-semibold shadow-[2px_2px_0_0_#121211] dark:bg-indigo-600/15 dark:text-indigo-200 dark:border dark:border-indigo-500/25 dark:font-medium dark:shadow-none"
-                  : "text-slate-700 dark:text-zinc-400 hover:bg-slate-900/5 hover:text-slate-900 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-200 border-[1.5px] dark:border border-transparent"
-              }`}
-              onClick={() => onSelectConv(conv.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectConv(conv.id);
-                }
-              }}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <MessageSquare
-                  className={`h-3 w-3 shrink-0 ${
-                    activeConvId === conv.id ? "text-indigo-600 dark:text-indigo-400" : "text-slate-400 dark:text-zinc-600"
-                  }`}
-                />
-                <span className="truncate">{conv.title}</span>
+        </div>
+      )}
+
+      {/* List */}
+      <nav aria-label="Threads" className="flex-1 overflow-y-auto px-2 py-2">
+        {isLoading ? (
+          <div className="space-y-1 px-1 pt-1" aria-busy="true">
+            {[80, 64, 72, 56].map((w, i) => (
+              <div key={i} className="flex h-9 items-center justify-between gap-3 px-2">
+                <Skeleton className="h-3.5" style={{ width: `${w}%` }} />
+                <Skeleton className="h-3 w-6" />
               </div>
-              <button
-                type="button"
-                className="opacity-0 group-hover:opacity-100 p-1 rounded text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-all shrink-0 focus:opacity-100 cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDeleteConv(conv.id);
-                }}
-                title="Delete thread"
-                aria-label={`Delete thread ${conv.title}`}
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
+            ))}
+          </div>
+        ) : conversations.length === 0 ? (
+          <div className="flex flex-col items-center px-4 py-10 text-center">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-raised text-fg-subtle">
+              <MessageSquare className="h-4 w-4" />
+            </span>
+            <p className="mt-3 text-[13px] font-medium text-fg">No threads yet</p>
+            <p className="mt-1 text-xs leading-relaxed text-fg-subtle">Ask a question to start your first thread.</p>
+          </div>
+        ) : groups.length === 0 ? (
+          <p className="px-3 py-6 text-center text-xs text-fg-subtle">No threads match “{query}”</p>
+        ) : (
+          groups.map(([label, items]) => (
+            <div key={label} className="mb-3">
+              <h3 className="px-2.5 pb-1 pt-1 text-xs font-medium text-fg-subtle">{label}</h3>
+              <ul className="space-y-px">
+                {items.map((conv) => {
+                  const active = conv.id === activeConvId;
+                  return (
+                    <li key={conv.id} className="group/thread relative">
+                      <Tooltip content={conv.title} side="right" delay={600}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectConv(conv.id)}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "focus-ring flex h-9 w-full items-center gap-2 rounded-lg pl-2.5 pr-2 text-left text-[13px] transition-colors duration-100",
+                            active ? "bg-active text-fg" : "text-fg-muted hover:bg-hover hover:text-fg"
+                          )}
+                        >
+                          <span className="min-w-0 flex-1 truncate">{conv.title}</span>
+                          <span className="shrink-0 text-[11px] tabular-nums text-fg-subtle transition-opacity group-hover/thread:opacity-0 group-focus-within/thread:opacity-0">
+                            {relativeTime(conv.updated_at || conv.created_at, now).replace(" ago", "")}
+                          </span>
+                        </button>
+                      </Tooltip>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteConv(conv.id);
+                        }}
+                        aria-label={`Delete thread ${conv.title}`}
+                        className="focus-ring absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-subtle opacity-0 transition-opacity hover:bg-active hover:text-danger focus-visible:opacity-100 group-hover/thread:opacity-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           ))
         )}
-      </div>
+      </nav>
     </aside>
   );
 }

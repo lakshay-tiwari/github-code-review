@@ -1,37 +1,36 @@
 "use client";
 
-import { UserButton } from "@clerk/nextjs";
-import { Badge } from "@/components/ui/badge";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { Menu as MenuIcon } from "lucide-react";
+import { useShell } from "@/components/dashboard/app-shell";
 
 interface HeaderProps {
   title: string;
   subtitle?: string;
+  /** Right-aligned page actions */
+  actions?: React.ReactNode;
 }
 
-export function DashboardHeader({ title, subtitle }: HeaderProps) {
-  return (
-    <header className="h-20 border-b-2 border-slate-900 dark:border-b dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-950/80 px-6 lg:px-8 flex items-center justify-between backdrop-blur-md sticky top-0 z-40 transition-colors">
-      <div>
-        <h1 className="text-2xl font-bold tracking-[-0.04em] text-slate-900 dark:font-semibold dark:tracking-[-0.03em] dark:text-white">
-          {title}
-        </h1>
-        {subtitle && <p className="mt-0.5 text-[13px] text-slate-600 dark:text-zinc-400">{subtitle}</p>}
-      </div>
+export function DashboardHeader({ title, subtitle, actions }: HeaderProps) {
+  const { openNav } = useShell();
 
-      <div className="flex items-center gap-3">
-        <Badge variant="outline" className="hidden sm:inline-flex">
-          V1 Foundation Shell
-        </Badge>
-        <ThemeToggle size="sm" />
-        <UserButton
-          appearance={{
-            elements: {
-              avatarBox: "h-8 w-8 ring-2 ring-slate-900 dark:ring-1 dark:ring-zinc-700",
-            },
-          }}
-        />
+  return (
+    <header
+      className="sticky top-0 flex h-14 items-center gap-3 border-b border-line bg-canvas/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8"
+      style={{ zIndex: "var(--z-sticky)" as unknown as number }}
+    >
+      <button
+        type="button"
+        onClick={openNav}
+        aria-label="Open navigation"
+        className="focus-ring -ml-1 rounded-md p-1.5 text-fg-muted hover:bg-hover hover:text-fg lg:hidden"
+      >
+        <MenuIcon className="h-5 w-5" />
+      </button>
+      <div className="flex min-w-0 flex-1 items-baseline gap-3">
+        <h1 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-fg">{title}</h1>
+        {subtitle && <p className="hidden truncate text-[13px] text-fg-subtle sm:block">{subtitle}</p>}
       </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   );
 }
