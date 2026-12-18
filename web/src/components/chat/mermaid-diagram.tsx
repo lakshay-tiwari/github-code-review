@@ -1,294 +1,325 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
-  GitFork,
+  Check,
   Code2,
+  Copy,
+  Download,
+  GitFork,
+  Loader2,
+  Maximize2,
+  RotateCcw,
+  TriangleAlert,
+  X,
   ZoomIn,
   ZoomOut,
-  RotateCcw,
-  Copy,
-  Check,
-  AlertTriangle,
-  Loader2,
 } from "lucide-react";
-import { sanitizeMermaidChart } from "@/lib/mermaid-sanitizer";
+import { cn } from "@/lib/utils";
+import { diagramKind, getCachedDiagram, renderDiagram, type DiagramTheme } from "@/lib/mermaid-render";
 
 interface MermaidDiagramProps {
   chart: string;
 }
 
-function cleanupMermaidDom(id: string) {
-  if (typeof document === "undefined") return;
-  const el = document.getElementById(id);
-  if (el) el.remove();
-  const dEl = document.getElementById("d" + id);
-  if (dEl) dEl.remove();
-  document.querySelectorAll('svg[id^="dmermaid-"]').forEach((node) => node.remove());
-  document.querySelectorAll('div[id^="dmermaid-"]').forEach((node) => node.remove());
-  document.querySelectorAll('svg[id^="mermaid-"]').forEach((node) => {
-    if (node.textContent?.includes("Syntax error in text")) {
-      node.remove();
-    }
-  });
+/* Current theme straight from <html class>, so the first render already
+   uses the right palette (no dark→light double render). */
+function subscribeTheme(cb: () => void) {
+  window.addEventListener("cortex-theme-change", cb);
+  const observer = new MutationObserver(cb);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => {
+    window.removeEventListener("cortex-theme-change", cb);
+    observer.disconnect();
+  };
+}
+function useDiagramTheme(): DiagramTheme {
+  return useSyncExternalStore<DiagramTheme>(
+    subscribeTheme,
+    () => (document.documentElement.classList.contains("dark") ? "dark" : "light"),
+    () => "dark"
+  );
 }
 
+/** Natural size of a rendered svg (from its viewBox) */
+function svgSize(svg: string): { w: number; h: number } | null {
+  const m = svg.match(/viewBox="[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)"/);
+  return m ? { w: parseFloat(m[1]), h: parseFloat(m[2]) } : null;
+}
+
+/* Fit mode never shrinks a tall diagram below this, so labels stay readable */
+const FIT_MIN_SCALE = 0.85;
+const FIT_MAX_HEIGHT = 620;
+
+type RenderState = { key: string; svg: string | null; error: string | null };
+
+const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
 export function MermaidDiagram({ chart }: MermaidDiagramProps) {
-  const cleanChart = chart.trim();
-  const [svg, setSvg] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(cleanChart));
-  const [error, setError] = useState<string | null>(null);
-  const [showSource, setShowSource] = useState<boolean>(false);
-  const [zoom, setZoom] = useState<number>(1);
-  const [copied, setCopied] = useState<boolean>(false);
-  const [retryCount, setRetryCount] = useState<number>(0);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const source = chart.trim();
+  const theme = useDiagramTheme();
+  const key = `${theme}::${source}`;
+  const kind = useMemo(() => diagramKind(source), [source]);
 
-  // Listen to theme changes to re-render diagram with matching palette
-  const [themeVersion, setThemeVersion] = useState(0);
-  useEffect(() => {
-    const handleThemeChange = () => {
-      setThemeVersion((v) => v + 1);
-    };
-    window.addEventListener("cortex-theme-change", handleThemeChange);
-    return () => window.removeEventListener("cortex-theme-change", handleThemeChange);
-  }, []);
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<RenderState>(() => {
+    const cached = typeof document !== "undefined" ? getCachedDiagram(source, theme) : undefined;
+    return { key, svg: cached ?? null, error: null };
+  });
+  const [showSource, setShowSource] = useState(false);
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null); // null = fit
+  const [expanded, setExpanded] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const autoRetried = useRef<string | null>(null);
 
   useEffect(() => {
-    let isMounted = true;
-
-    const renderChart = async () => {
-      setIsLoading(true);
-      setError(null);
-
-      const baseId = `mermaid-${Math.random().toString(36).substring(2, 9)}`;
-      const isDark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
-
-      try {
-        const mermaid = (await import("mermaid")).default;
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: isDark ? "dark" : "neutral",
-          securityLevel: "loose",
-          suppressErrorRendering: true,
-          fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-          themeVariables: isDark
-            ? {
-                darkMode: true,
-                background: "#111117",
-                primaryColor: "#1f1f2e",
-                primaryTextColor: "#ededf2",
-                primaryBorderColor: "#4a48a8",
-                lineColor: "#6e6c9e",
-                secondaryColor: "#17171f",
-                tertiaryColor: "#1f1f29",
-                noteBkgColor: "#1b1a4a",
-                noteTextColor: "#e0e3ff",
-                noteBorderColor: "#3632a0",
-              }
-            : {
-                darkMode: false,
-                background: "#fffdf8",
-                primaryColor: "#f5fcd6",
-                primaryTextColor: "#121211",
-                primaryBorderColor: "#7d9420",
-                lineColor: "#69645a",
-                secondaryColor: "#ebe6dc",
-                tertiaryColor: "#f4f1ea",
-                noteBkgColor: "#ebf8b0",
-                noteTextColor: "#121211",
-                noteBorderColor: "#9a9384",
-              },
-        });
-
-        let renderedSvg: string;
-
-        try {
-          const res = await mermaid.render(baseId, cleanChart);
-          renderedSvg = res.svg;
-        } catch {
-          cleanupMermaidDom(baseId);
-          const sanitized = sanitizeMermaidChart(cleanChart);
-          const retryId = `${baseId}-retry`;
-          const res = await mermaid.render(retryId, sanitized);
-          renderedSvg = res.svg;
+    if (!source) return;
+    let alive = true;
+    renderDiagram(source, theme).then(
+      (svg) => alive && setState({ key, svg, error: null }),
+      (err: unknown) => {
+        if (!alive) return;
+        // one silent retry before showing the fallback
+        if (autoRetried.current !== key) {
+          autoRetried.current = key;
+          setTimeout(() => alive && setAttempt((a) => a + 1), 250);
+          return;
         }
-
-        if (isMounted) {
-          setSvg(renderedSvg);
-          setError(null);
-          setIsLoading(false);
-        }
-      } catch (err: unknown) {
-        cleanupMermaidDom(baseId);
-        if (isMounted) {
-          const errMsg = err instanceof Error ? err.message : String(err);
-          setError(errMsg);
-          setIsLoading(false);
-        }
+        setState({ key, svg: null, error: err instanceof Error ? err.message : String(err) });
       }
-    };
-
-    if (cleanChart) {
-      renderChart();
-    }
-
+    );
     return () => {
-      isMounted = false;
+      alive = false;
     };
-  }, [cleanChart, retryCount, themeVersion]);
+  }, [source, theme, key, attempt]);
 
-  const handleRetry = () => {
-    setSvg(null);
-    setError(null);
-    setRetryCount((c) => c + 1);
-  };
+  const current = state.key === key ? state : { key, svg: null, error: null };
+  // keep showing the previous svg while a theme switch re-renders
+  const svg = current.svg ?? (state.svg && !state.error ? state.svg : null);
+  const error = current.error;
+  const loading = !svg && !error;
 
-  const handleCopy = async () => {
+  const natural = useMemo(() => (svg ? svgSize(svg) : null), [svg]);
+  const naturalWidth = natural?.w ?? null;
+  const fitHeight = natural ? Math.max(FIT_MAX_HEIGHT, Math.round(natural.h * FIT_MIN_SCALE)) : FIT_MAX_HEIGHT;
+  const zoom = zoomIndex === null ? null : ZOOMS[zoomIndex];
+
+  const retry = useCallback(() => {
+    autoRetried.current = key;
+    setState({ key, svg: null, error: null });
+    setAttempt((a) => a + 1);
+  }, [key]);
+
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(cleanChart);
+      await navigator.clipboard.writeText(source);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 1600);
     } catch {
-      // ignore
+      /* ignore */
     }
   };
 
-  const handleZoomIn = () => setZoom((prev) => Math.min(prev + 0.2, 2.0));
-  const handleZoomOut = () => setZoom((prev) => Math.max(prev - 0.2, 0.6));
-  const handleZoomReset = () => setZoom(1);
+  const download = () => {
+    if (!svg) return;
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${kind.toLowerCase().replace(/\s+/g, "-")}.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const stepZoom = (dir: 1 | -1) => {
+    const base = zoomIndex ?? ZOOMS.indexOf(1);
+    setZoomIndex(Math.min(ZOOMS.length - 1, Math.max(0, base + dir)));
+  };
+
+  const toolButton =
+    "focus-ring flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40";
 
   return (
-    <div className="my-5 overflow-hidden rounded-xl border border-line bg-surface">
-      {/* Header Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-1.5">
-        <div className="flex items-center gap-2">
-          <div className="text-fg-subtle">
-            <GitFork className="h-3.5 w-3.5" />
-          </div>
-          <span className="text-xs font-medium text-fg">
-            Architecture Diagram
-          </span>
-          <span className="text-xs text-fg-subtle">
-            Mermaid
-          </span>
+    <figure className="not-prose group/diagram my-5 overflow-hidden rounded-xl border border-line bg-raised shadow-e1">
+      {/* Toolbar */}
+      <figcaption className="flex items-center justify-between gap-2 border-b border-line py-1 pl-3.5 pr-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <GitFork className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
+          <span className="truncate text-xs font-medium text-fg">{kind}</span>
+          <span className="text-xs text-fg-subtle">Mermaid</span>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-1">
-          {!showSource && svg && !error && (
-            <div className="flex items-center gap-0.5 mr-2 border-r border-line pr-2">
-              <button
-                type="button"
-                onClick={handleZoomOut}
-                aria-label="Zoom out"
-                title="Zoom out"
-                className="p-1 rounded text-fg-subtle hover:bg-hover hover:text-fg transition-colors cursor-pointer"
-              >
+        <div className="flex shrink-0 items-center gap-0.5">
+          {svg && !showSource && (
+            <div className="mr-1 hidden items-center gap-0.5 border-r border-line pr-1.5 sm:flex">
+              <button type="button" onClick={() => stepZoom(-1)} aria-label="Zoom out" className={toolButton} disabled={zoomIndex === 0}>
                 <ZoomOut className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
-                onClick={handleZoomReset}
-                title="Reset zoom"
-                className="px-1.5 py-0.5 text-[10px] font-mono text-fg-subtle hover:bg-hover hover:text-fg rounded transition-colors cursor-pointer"
+                onClick={() => setZoomIndex(null)}
+                aria-label="Fit to width"
+                title="Fit to width"
+                className={cn(toolButton, "min-w-11 justify-center font-mono tabular-nums")}
               >
-                {Math.round(zoom * 100)}%
+                {zoom === null ? "Fit" : `${Math.round(zoom * 100)}%`}
               </button>
               <button
                 type="button"
-                onClick={handleZoomIn}
+                onClick={() => stepZoom(1)}
                 aria-label="Zoom in"
-                title="Zoom in"
-                className="p-1 rounded text-fg-subtle hover:bg-hover hover:text-fg transition-colors cursor-pointer"
+                className={toolButton}
+                disabled={zoomIndex === ZOOMS.length - 1}
               >
                 <ZoomIn className="h-3.5 w-3.5" />
               </button>
-              {zoom !== 1 && (
-                <button
-                  type="button"
-                  onClick={handleZoomReset}
-                  title="Reset"
-                  className="p-1 rounded text-fg-subtle hover:bg-hover hover:text-fg transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
-              )}
             </div>
           )}
-
-          <button
-            type="button"
-            onClick={() => setShowSource((prev) => !prev)}
-            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-fg-muted hover:bg-hover hover:text-fg transition-colors cursor-pointer"
-          >
+          <button type="button" onClick={() => setShowSource((s) => !s)} className={toolButton} aria-pressed={showSource}>
             <Code2 className="h-3.5 w-3.5" />
-            <span>{showSource ? "Diagram" : "Source"}</span>
+            <span className="hidden sm:inline">{showSource ? "Diagram" : "Source"}</span>
           </button>
-
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] text-fg-muted hover:bg-hover hover:text-fg transition-colors cursor-pointer"
-            title="Copy diagram source"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-success" />
-                <span className="text-success">Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>Copy</span>
-              </>
-            )}
+          <button type="button" onClick={copy} className={toolButton} aria-label="Copy diagram source">
+            {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
-        </div>
-      </div>
-
-      {/* Diagram Body */}
-      {showSource || error ? (
-        <div className="bg-[#0d0d12] p-4 font-mono text-xs">
-          {error && (
-            <div className="flex items-center justify-between gap-2 mb-3 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>Diagram preview unavailable due to syntax. Displaying raw source:</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleRetry}
-                className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-amber-200 hover:text-white bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 transition-colors cursor-pointer shrink-0"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>Retry</span>
+          {svg && (
+            <>
+              <button type="button" onClick={download} className={toolButton} aria-label="Download as SVG">
+                <Download className="h-3.5 w-3.5" />
               </button>
-            </div>
+              <button type="button" onClick={() => setExpanded(true)} className={toolButton} aria-label="Expand diagram">
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            </>
           )}
-          <pre className="overflow-x-auto text-zinc-300 leading-relaxed">
-            <code>{cleanChart}</code>
+        </div>
+      </figcaption>
+
+      {/* Body */}
+      {showSource ? (
+        <pre className="max-h-[420px] overflow-auto bg-[#0d0d12] p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300">
+          <code>{source}</code>
+        </pre>
+      ) : error ? (
+        <div className="p-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-warning-soft px-3 py-2.5 text-[13px]">
+            <TriangleAlert className="h-4 w-4 shrink-0 text-warning" />
+            <span className="flex-1 text-fg">This diagram couldn&apos;t be drawn. Showing its source instead.</span>
+            <button
+              type="button"
+              onClick={retry}
+              className="focus-ring inline-flex h-7 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 text-xs font-medium text-fg hover:bg-overlay"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Retry
+            </button>
+          </div>
+          <pre className="mt-3 max-h-[320px] overflow-auto rounded-lg bg-[#0d0d12] p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300">
+            <code>{source}</code>
           </pre>
         </div>
-      ) : isLoading && !svg ? (
-        <div className="flex flex-col items-center justify-center p-8 gap-2.5 text-fg-muted text-xs min-h-[140px]">
-          <Loader2 className="h-5 w-5 animate-spin text-fg-subtle" />
-          <span>Rendering architecture diagram…</span>
+      ) : loading ? (
+        <div className="diagram-canvas flex min-h-[220px] flex-col items-center justify-center gap-2.5 text-[13px] text-fg-muted" aria-busy="true">
+          <Loader2 className="h-4 w-4 animate-spin text-fg-subtle" />
+          Drawing diagram…
         </div>
-      ) : svg ? (
+      ) : (
         <div
-          ref={containerRef}
-          className="relative overflow-x-auto p-6 bg-canvas/50 flex justify-center items-center min-h-[160px]"
+          className={cn("diagram-canvas relative overflow-auto px-4 py-6 sm:px-6", zoom !== null && "max-h-[720px]")}
+          onDoubleClick={() => setExpanded(true)}
         >
           <div
-            className="w-full flex justify-center items-center [&_svg]:max-w-full [&_svg]:h-auto transition-transform duration-150 origin-top"
-            style={{ transform: `scale(${zoom})` }}
+            className={cn(
+              "diagram-svg mx-auto transition-[width] duration-200 ease-out",
+              zoom === null ? "diagram-fit" : "[&_svg]:!max-w-none"
+            )}
+            style={
+              zoom !== null && naturalWidth
+                ? { width: naturalWidth * zoom }
+                : ({ "--fit-h": `${fitHeight}px` } as React.CSSProperties)
+            }
+            dangerouslySetInnerHTML={{ __html: svg ?? "" }}
+          />
+        </div>
+      )}
+
+      {expanded && svg && <DiagramLightbox svg={svg} title={kind} onClose={() => setExpanded(false)} onDownload={download} />}
+    </figure>
+  );
+}
+
+/* --------------------------------------------------------------- lightbox */
+
+function DiagramLightbox({
+  svg,
+  title,
+  onClose,
+  onDownload,
+}: {
+  svg: string;
+  title: string;
+  onClose: () => void;
+  onDownload: () => void;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      prev?.focus?.();
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <div className="fixed inset-0 flex p-3 sm:p-6" style={{ zIndex: "var(--z-modal)" as unknown as number }}>
+      <div aria-hidden className="absolute inset-0 animate-fade-in bg-black/50 backdrop-blur-[2px] dark:bg-black/70" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="relative flex w-full animate-scale-in flex-col overflow-hidden rounded-2xl border border-line-strong bg-overlay shadow-e3"
+      >
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line pl-4 pr-2">
+          <GitFork className="h-4 w-4 text-fg-subtle" />
+          <h2 className="flex-1 text-sm font-medium text-fg">{title}</h2>
+          <button
+            type="button"
+            onClick={onDownload}
+            className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-fg-muted hover:bg-hover hover:text-fg"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download SVG
+          </button>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="focus-ring rounded-lg p-2 text-fg-muted hover:bg-hover hover:text-fg"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="diagram-canvas flex-1 overflow-auto p-6">
+          <div
+            className="diagram-svg diagram-fill h-full w-full"
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         </div>
-      ) : (
-        <div className="p-4 text-xs text-fg-muted">No diagram data</div>
-      )}
-    </div>
+      </div>
+    </div>,
+    document.body
   );
 }

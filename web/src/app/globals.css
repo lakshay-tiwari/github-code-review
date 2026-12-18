@@ -666,6 +666,29 @@ body {
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
 }
 
+
+/* ------------------------------------------------------ Diagram canvas */
+.diagram-canvas {
+  background-color: var(--surface);
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 9%, transparent) 1px, transparent 1.3px);
+  background-size: 18px 18px;
+}
+.diagram-svg svg {
+  display: block;
+  margin-inline: auto;
+  height: auto;
+}
+/* inline "Fit": scale tall diagrams down so they fit without scrolling */
+.diagram-fit svg {
+  max-height: var(--fit-h, 620px);
+}
+/* lightbox: scale the whole diagram into the available space */
+.diagram-fill svg {
+  max-width: 100% !important;
+  width: 100%;
+  height: 100%;
+}
+
 /* ------------------------------------------------------------ Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
