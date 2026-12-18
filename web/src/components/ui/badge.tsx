@@ -19,7 +19,7 @@ export function Badge({
 }: BadgeProps) {
   const variantStyles = {
     default:
-      "bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
+      "bg-slate-100 text-slate-800 border-slate-300 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
     secondary:
       "bg-slate-100/80 text-slate-600 border-slate-200/80 dark:bg-zinc-800/80 dark:text-zinc-300 dark:border-zinc-700/80",
     success:
@@ -29,14 +29,14 @@ export function Badge({
     destructive:
       "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60",
     indigo:
-      "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/60",
+      "bg-indigo-100 text-indigo-700 border-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/60",
     outline:
-      "bg-transparent text-slate-600 border-slate-300 dark:text-zinc-400 dark:border-zinc-800",
+      "bg-transparent font-mono uppercase tracking-wider text-[10px] text-slate-700 border-slate-900 dark:text-zinc-400 dark:border-zinc-800",
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${variantStyles[variant]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors ${variantStyles[variant]} ${className}`}
       {...props}
     >
       {children}

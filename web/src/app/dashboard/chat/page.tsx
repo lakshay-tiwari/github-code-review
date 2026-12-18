@@ -72,7 +72,7 @@ function CitationChip({ cite }: { cite: Citation }) {
       type="button"
       onClick={handleCopy}
       title={`Click to copy reference: ${cite.file_path}:${cite.start_line}-${cite.end_line}`}
-      className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200/90 hover:border-indigo-500/50 text-[11px] font-mono text-slate-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700 dark:hover:border-indigo-500/50 dark:text-zinc-200 transition-colors cursor-pointer"
+      className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface hover:bg-indigo-100 border-[1.5px] border-slate-900 shadow-[2px_2px_0_0_#121211] dark:shadow-none dark:border text-[11px] font-mono text-slate-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700 dark:hover:border-indigo-500/50 dark:text-zinc-200 transition-colors cursor-pointer"
     >
       <FileCode2 className="h-3 w-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
       <span
@@ -648,9 +648,9 @@ export default function ChatWorkspacePage() {
 
   // Current chat pane (Column 3)
   const conversationPaneContent = (
-    <section className="flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-slate-50 dark:bg-zinc-950 transition-colors">
+    <section className="flex-1 flex flex-col h-full min-w-0 overflow-hidden transition-colors">
       {/* ── Conversation Header Bar ── */}
-      <div className="shrink-0 border-b border-slate-200/80 dark:border-zinc-800/80 px-4 py-2.5 bg-white/80 dark:bg-zinc-900/40 backdrop-blur-sm flex items-center justify-between gap-3">
+      <div className="shrink-0 border-b-2 border-slate-900 dark:border-b dark:border-zinc-800/80 px-4 py-3 bg-slate-50/80 dark:bg-zinc-900/40 backdrop-blur-md flex items-center justify-between gap-3">
         {/* Left: Toggles & Title */}
         <div className="flex items-center gap-2 min-w-0">
           {isMobile ? (
@@ -695,10 +695,10 @@ export default function ChatWorkspacePage() {
                     ? "Restore Main Sidebar (Ctrl+B)"
                     : "Collapse Main Sidebar (Ctrl+B)"
                 }
-                className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                   isMainCollapsed
-                    ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-600/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-600/25"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-slate-300/80 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-800 dark:border-zinc-800/80"
+                    ? "bg-brand text-brand-fg border-slate-900 hover:bg-brand-hover dark:bg-indigo-600/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-600/25"
+                    : "bg-surface text-slate-800 hover:text-slate-900 hover:bg-slate-100 border-slate-900 dark:bg-transparent dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-800 dark:border-zinc-800/80"
                 }`}
               >
                 <PanelLeft className="h-3.5 w-3.5" />
@@ -718,10 +718,10 @@ export default function ChatWorkspacePage() {
                     ? "Restore Threads Sidebar"
                     : "Collapse Threads Sidebar"
                 }
-                className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                   isHistoryCollapsed
-                    ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-600/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-600/25"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-slate-300/80 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-800 dark:border-zinc-800/80"
+                    ? "bg-brand text-brand-fg border-slate-900 hover:bg-brand-hover dark:bg-indigo-600/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-600/25"
+                    : "bg-surface text-slate-800 hover:text-slate-900 hover:bg-slate-100 border-slate-900 dark:bg-transparent dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-800 dark:border-zinc-800/80"
                 }`}
               >
                 <MessageSquare className="h-3.5 w-3.5" />
@@ -733,11 +733,11 @@ export default function ChatWorkspacePage() {
           <div className="h-4 w-px bg-slate-300 dark:bg-zinc-800 mx-1 hidden sm:block" />
 
           <div className="flex items-center gap-2 min-w-0">
-            <div className="h-7 w-7 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600 dark:bg-indigo-600/20 dark:border-indigo-500/30 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <div className="h-8 w-8 rounded-lg bg-brand text-brand-fg border-[1.5px] border-slate-900 dark:h-7 dark:w-7 dark:bg-indigo-600/20 dark:border dark:border-indigo-500/30 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <Sparkles className="h-3.5 w-3.5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-slate-900 dark:text-white leading-none shrink-0">
+              <p className="text-sm font-bold tracking-tight text-slate-900 dark:font-semibold dark:text-white leading-none shrink-0">
                 Cortex RAG
               </p>
               <p className="text-[10px] text-slate-500 dark:text-zinc-500 mt-0.5 leading-none truncate hidden xl:block">
@@ -753,7 +753,7 @@ export default function ChatWorkspacePage() {
         {/* Right: Active Repo info, Theme Switcher & User Profile Button */}
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
           {activeRepo && (
-            <div className="hidden md:flex items-center gap-2.5 text-[11px] text-slate-600 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-900/60 border border-slate-200 dark:border-zinc-800 rounded-lg px-2.5 py-1">
+            <div className="hidden md:flex items-center gap-2.5 font-mono text-[11px] text-slate-600 dark:text-zinc-400 bg-surface dark:bg-zinc-900/60 border border-slate-900 dark:border-zinc-800 rounded-full px-3 py-1">
               <span className="flex items-center gap-1">
                 <FolderGit2 className="h-3 w-3 text-indigo-600 dark:text-indigo-400" />
                 <span className="text-slate-800 dark:text-zinc-200 font-medium truncate max-w-[120px]">
@@ -776,7 +776,7 @@ export default function ChatWorkspacePage() {
           <UserButton
             appearance={{
               elements: {
-                avatarBox: "h-7 w-7 ring-1 ring-slate-300 dark:ring-zinc-700",
+                avatarBox: "h-7 w-7 ring-2 ring-slate-900 dark:ring-1 dark:ring-zinc-700",
               },
             }}
           />
@@ -794,18 +794,19 @@ export default function ChatWorkspacePage() {
           {messages.length === 0 && !isStreaming && (
             <div className="flex flex-col items-center justify-center min-h-[50vh] text-center space-y-5">
               <div className="relative">
-                <div className="h-16 w-16 rounded-2xl bg-indigo-50 border border-indigo-200 dark:bg-indigo-600/15 dark:border-indigo-500/25 flex items-center justify-center">
-                  <Sparkles className="h-7 w-7 text-indigo-600 dark:text-indigo-400" />
+                <div className="h-16 w-16 rounded-2xl bg-brand pop -rotate-3 dark:rotate-0 dark:bg-indigo-600/15 dark:border-indigo-500/25 dark:shadow-none flex items-center justify-center">
+                  <Sparkles className="h-7 w-7 text-brand-fg dark:text-indigo-400" />
                 </div>
                 <div className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-100 border border-emerald-300 dark:bg-emerald-500/20 dark:border-emerald-500/40 flex items-center justify-center">
                   <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                  Codebase Technical Architecture & QA
+                <h3 className="text-3xl font-bold tracking-[-0.04em] text-slate-900 dark:font-semibold dark:text-white">
+                  Ask your codebase{" "}
+                  <span className="marker font-serif font-normal italic tracking-[-0.01em] text-accent-word">anything.</span>
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-zinc-400 max-w-md leading-relaxed">
+                <p className="text-sm text-slate-600 dark:text-zinc-400 max-w-md leading-relaxed">
                   Ask repository questions, explore architecture diagrams, inspect
                   function workflows, and review grounded code citations.
                 </p>
@@ -820,7 +821,7 @@ export default function ChatWorkspacePage() {
                     key={q}
                     type="button"
                     onClick={() => setInputPrompt(q)}
-                    className="text-xs px-3.5 py-1.5 rounded-full border border-slate-300 text-slate-700 hover:text-slate-900 hover:border-indigo-500 hover:bg-indigo-50 dark:border-zinc-700/60 dark:text-zinc-300 dark:hover:text-white dark:hover:border-indigo-500/60 dark:hover:bg-indigo-500/10 transition-all text-left cursor-pointer"
+                    className="text-xs font-medium px-4 py-2 rounded-full bg-surface text-slate-800 hover:text-slate-900 hover:bg-indigo-100 pop-sm press dark:font-normal dark:bg-transparent dark:shadow-none dark:border-zinc-700/60 dark:text-zinc-300 dark:hover:text-white dark:hover:border-indigo-500/60 dark:hover:bg-indigo-500/10 transition-all text-left cursor-pointer"
                   >
                     {q}
                   </button>
@@ -838,7 +839,7 @@ export default function ChatWorkspacePage() {
               }`}
             >
               {msg.role === "assistant" && (
-                <div className="h-8 w-8 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 dark:bg-indigo-600/20 dark:border-indigo-500/30 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-1 shadow-xs">
+                <div className="h-8 w-8 rounded-xl bg-brand text-brand-fg border-[1.5px] border-slate-900 dark:bg-indigo-600/20 dark:border dark:border-indigo-500/30 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-1">
                   <Sparkles className="h-4 w-4" />
                 </div>
               )}
@@ -849,15 +850,15 @@ export default function ChatWorkspacePage() {
                 }`}
               >
                 {msg.role === "user" ? (
-                  <div className="bg-indigo-600 text-white rounded-2xl rounded-br-sm px-4 py-3 text-sm leading-relaxed shadow-sm break-words">
+                  <div className="bg-slate-900 text-slate-50 dark:bg-indigo-600 dark:text-white rounded-2xl rounded-br-sm px-4 py-3 text-sm leading-relaxed shadow-[3px_3px_0_0_#d5f94a] dark:shadow-sm break-words">
                     {msg.content}
                   </div>
                 ) : (
-                  <article className="bg-white dark:bg-zinc-900/60 border border-slate-200/90 dark:border-zinc-800 rounded-2xl rounded-tl-sm overflow-hidden shadow-xs dark:shadow-sm">
-                    <div className="flex items-center justify-between px-5 py-2.5 bg-slate-50/90 dark:bg-zinc-900/90 border-b border-slate-200/80 dark:border-zinc-800/80">
+                  <article className="bg-surface dark:bg-zinc-900/60 pop rounded-2xl rounded-tl-sm overflow-hidden dark:shadow-sm">
+                    <div className="flex items-center justify-between px-5 py-2.5 bg-slate-100/70 dark:bg-zinc-900/90 border-b-[1.5px] border-slate-900 dark:border-b dark:border-zinc-800/80">
                       <div className="flex items-center gap-2">
                         <Terminal className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-                        <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-900 dark:font-medium dark:text-zinc-200">
                           Codebase Analysis
                         </span>
                         {msg.status === "failed" ? (
@@ -881,7 +882,7 @@ export default function ChatWorkspacePage() {
                     </div>
 
                     {msg.citations && msg.citations.length > 0 && (
-                      <div className="px-5 sm:px-6 py-3 bg-slate-50/80 dark:bg-zinc-950/60 border-t border-slate-200/80 dark:border-zinc-800/80 space-y-2">
+                      <div className="px-5 sm:px-6 py-3.5 bg-slate-100/60 dark:bg-zinc-950/60 border-t border-dashed border-slate-400 dark:border-solid dark:border-zinc-800/80 space-y-2.5">
                         <div className="flex items-center gap-1.5">
                           <FileCode2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
@@ -900,7 +901,7 @@ export default function ChatWorkspacePage() {
               </div>
 
               {msg.role === "user" && (
-                <div className="h-8 w-8 rounded-xl bg-slate-200 border border-slate-300 dark:bg-zinc-800 dark:border-zinc-700 flex items-center justify-center shrink-0 mt-1 text-xs font-bold text-slate-700 dark:text-zinc-300">
+                <div className="h-8 w-8 rounded-xl bg-surface border-[1.5px] border-slate-900 dark:bg-zinc-800 dark:border dark:border-zinc-700 flex items-center justify-center shrink-0 mt-1 text-xs font-bold text-slate-900 dark:text-zinc-300">
                   U
                 </div>
               )}
@@ -910,12 +911,12 @@ export default function ChatWorkspacePage() {
           {/* Streaming / In-Progress Card */}
           {isStreaming && (
             <div className="flex gap-3.5 justify-start">
-              <div className="h-8 w-8 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 dark:bg-indigo-600/20 dark:border-indigo-500/30 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-1">
+              <div className="h-8 w-8 rounded-xl bg-brand text-brand-fg border-[1.5px] border-slate-900 dark:bg-indigo-600/20 dark:border dark:border-indigo-500/30 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-1">
                 <Loader2 className="h-4 w-4 animate-spin" />
               </div>
 
-              <div className="flex-1 bg-white dark:bg-zinc-900/60 border border-slate-200/90 dark:border-zinc-800 rounded-2xl rounded-tl-sm overflow-hidden shadow-xs dark:shadow-sm min-w-0">
-                <div className="flex items-center justify-between px-5 py-2.5 bg-slate-50/90 dark:bg-zinc-900/90 border-b border-slate-200/80 dark:border-zinc-800/80">
+              <div className="flex-1 bg-surface dark:bg-zinc-900/60 pop rounded-2xl rounded-tl-sm overflow-hidden dark:shadow-sm min-w-0">
+                <div className="flex items-center justify-between px-5 py-2.5 bg-slate-100/70 dark:bg-zinc-900/90 border-b-[1.5px] border-slate-900 dark:border-b dark:border-zinc-800/80">
                   <div className="flex items-center gap-2">
                     <Loader2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 animate-spin" />
                     <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
@@ -974,11 +975,11 @@ export default function ChatWorkspacePage() {
       </div>
 
       {/* ── Input Composer Area ── */}
-      <div className="shrink-0 border-t border-slate-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-zinc-900/50 backdrop-blur-sm p-4">
+      <div className="shrink-0 border-t-2 border-slate-900 dark:border-t dark:border-zinc-800/80 bg-slate-50/80 dark:bg-zinc-900/50 backdrop-blur-md p-4">
         <div className="max-w-4xl mx-auto">
           <form
             onSubmit={handleSendMessage}
-            className="relative flex items-end gap-2 bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700/60 rounded-2xl px-4 py-3 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500/20 transition-all shadow-xs"
+            className="relative flex items-end gap-2 bg-surface dark:bg-zinc-900 pop rounded-2xl px-4 py-3 focus-within:ring-4 focus-within:ring-indigo-200 dark:border-zinc-700/60 dark:shadow-xs dark:focus-within:border-indigo-500 dark:focus-within:ring-1 dark:focus-within:ring-indigo-500/20 transition-all"
           >
             <textarea
               ref={textareaRef}
@@ -998,13 +999,13 @@ export default function ChatWorkspacePage() {
             <button
               type="submit"
               disabled={isStreaming || !inputPrompt.trim() || !selectedRepoId}
-              className="shrink-0 h-8 w-8 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
+              className="shrink-0 h-9 w-9 rounded-full bg-brand hover:bg-brand-hover border-[1.5px] border-slate-900 dark:h-8 dark:w-8 dark:rounded-xl dark:border-0 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-xs"
               aria-label="Send message"
             >
               {isStreaming ? (
-                <Loader2 className="h-3.5 w-3.5 text-white animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 text-brand-fg animate-spin" />
               ) : (
-                <Send className="h-3.5 w-3.5 text-white" />
+                <Send className="h-3.5 w-3.5 text-brand-fg" />
               )}
             </button>
           </form>
@@ -1134,7 +1135,7 @@ export default function ChatWorkspacePage() {
             className="min-w-0"
           >
             <DashboardSidebar
-              className="w-full h-full flex flex-col justify-between p-4 bg-white dark:bg-zinc-950 overflow-y-auto min-w-0"
+              className="w-full h-full flex flex-col justify-between p-4 bg-surface/60 dark:bg-zinc-950 overflow-y-auto min-w-0"
               showCollapseButton={true}
               onCollapse={handleToggleMainSidebar}
             />

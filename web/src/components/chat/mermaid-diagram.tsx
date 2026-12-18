@@ -75,11 +75,11 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
           themeVariables: isDark
             ? {
                 darkMode: true,
-                background: "#09090b",
-                primaryColor: "#4f46e5",
+                background: "#08080a",
+                primaryColor: "#3c35d8",
                 primaryTextColor: "#f4f4f5",
-                primaryBorderColor: "#6366f1",
-                lineColor: "#818cf8",
+                primaryBorderColor: "#5f62ff",
+                lineColor: "#8086ff",
                 secondaryColor: "#18181b",
                 tertiaryColor: "#27272a",
                 noteBkgColor: "#1e1b4b",
@@ -88,16 +88,16 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
               }
             : {
                 darkMode: false,
-                background: "#ffffff",
-                primaryColor: "#e0e7ff",
-                primaryTextColor: "#0f172a",
-                primaryBorderColor: "#4f46e5",
-                lineColor: "#4f46e5",
-                secondaryColor: "#f1f5f9",
-                tertiaryColor: "#f8fafc",
-                noteBkgColor: "#eef2ff",
-                noteTextColor: "#312e81",
-                noteBorderColor: "#818cf8",
+                background: "#fffdf8",
+                primaryColor: "#ebf8b0",
+                primaryTextColor: "#121211",
+                primaryBorderColor: "#121211",
+                lineColor: "#121211",
+                secondaryColor: "#ebe6dc",
+                tertiaryColor: "#f4f1ea",
+                noteBkgColor: "#f5fcd6",
+                noteTextColor: "#121211",
+                noteBorderColor: "#121211",
               },
         });
 

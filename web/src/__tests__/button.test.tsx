@@ -12,7 +12,7 @@ describe("Button component", () => {
   it("applies primary variant classes by default", () => {
     render(<Button>Primary</Button>);
     const button = screen.getByRole("button", { name: /primary/i });
-    expect(button.className).toContain("bg-indigo-600");
+    expect(button.className).toContain("bg-brand");
   });
 
   it("applies outline variant classes when specified", () => {

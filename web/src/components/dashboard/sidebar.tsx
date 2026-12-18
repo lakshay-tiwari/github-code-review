@@ -65,7 +65,7 @@ export function DashboardSidebar({
   const pathname = usePathname();
 
   const defaultClasses =
-    "w-64 border-r border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex flex-col justify-between p-4 shrink-0 min-h-screen transition-colors";
+    "w-64 border-r-2 border-slate-900 bg-surface/60 dark:border-r dark:border-zinc-800 dark:bg-zinc-950 flex flex-col justify-between p-4 shrink-0 min-h-screen transition-colors";
 
   return (
     <aside className={className || defaultClasses}>
@@ -77,14 +77,14 @@ export function DashboardSidebar({
             onClick={onItemClick}
             className="flex items-center gap-2.5 px-2 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-md min-w-0 flex-1"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 font-mono font-bold text-white shadow-sm shadow-indigo-600/30 shrink-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-white dark:text-zinc-950 shrink-0">
               <Code2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-none truncate">
+              <div className="text-[15px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white leading-none truncate">
                 Cortex
               </div>
-              <div className="text-[10px] text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
+              <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500 dark:text-zinc-500 mt-1 truncate">
                 Codebase RAG
               </div>
             </div>
@@ -104,7 +104,10 @@ export function DashboardSidebar({
         </div>
 
         {/* Navigation list */}
-        <nav className="space-y-1" aria-label="Dashboard Navigation">
+        <nav className="space-y-1.5" aria-label="Dashboard Navigation">
+          <p className="px-3 pb-1 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500 dark:text-zinc-500">
+            Workspace
+          </p>
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
@@ -113,7 +116,7 @@ export function DashboardSidebar({
               return (
                 <div
                   key={item.name}
-                  className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-slate-400 dark:text-zinc-500 opacity-60 cursor-not-allowed select-none"
+                  className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-500 dark:text-zinc-500 opacity-70 cursor-not-allowed select-none"
                   aria-disabled="true"
                 >
                   <div className="flex items-center gap-2.5">
@@ -121,7 +124,7 @@ export function DashboardSidebar({
                     <span>{item.name}</span>
                   </div>
                   {item.badge && (
-                    <span className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 border border-slate-200 dark:border-zinc-800 rounded px-1.5 py-0.5">
+                    <span className="text-[9px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-500 border border-slate-300 dark:border-zinc-800 rounded-md px-1.5 py-0.5">
                       {item.badge}
                     </span>
                   )}
@@ -134,18 +137,18 @@ export function DashboardSidebar({
                 key={item.name}
                 href={item.href}
                 onClick={onItemClick}
-                className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                className={`group flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all ${
                   isActive
-                    ? "bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-indigo-600/10 dark:text-indigo-300 dark:border-indigo-500/20 font-semibold shadow-2xs"
-                    : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-zinc-900 dark:hover:text-zinc-200"
+                    ? "bg-brand text-brand-fg pop-sm font-semibold dark:bg-zinc-900 dark:text-white dark:border-zinc-800"
+                    : "border-[length:var(--pop-w)] border-transparent text-slate-700 dark:text-zinc-400 hover:bg-slate-900/5 hover:text-slate-900 dark:hover:bg-zinc-900 dark:hover:text-zinc-200"
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <Icon className="h-4 w-4" />
+                  <Icon className={`h-4 w-4 ${isActive ? "dark:text-indigo-400" : ""}`} />
                   <span>{item.name}</span>
                 </div>
                 {item.badge && (
-                  <Badge variant="indigo" className="text-[10px] py-0 px-1.5">
+                  <Badge variant="outline" className="text-[9px] py-0 px-1.5">
                     {item.badge}
                   </Badge>
                 )}
@@ -157,18 +160,18 @@ export function DashboardSidebar({
 
       <div className="space-y-3">
         {/* Theme row */}
-        <div className="flex items-center justify-between px-3 py-2 rounded-lg border border-slate-200/80 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/40 text-xs text-slate-600 dark:text-zinc-400">
+        <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-300 dark:border-zinc-800 bg-surface dark:bg-zinc-900/40 text-xs text-slate-600 dark:text-zinc-400">
           <span className="text-[11px] font-medium">Theme Mode</span>
           <ThemeToggle size="sm" />
         </div>
 
         {/* Infrastructure indicator */}
-        <div className="rounded-lg border border-slate-200/80 dark:border-zinc-800/80 bg-slate-50/80 dark:bg-zinc-900/60 p-3 text-xs transition-colors">
-          <div className="flex items-center gap-2 text-slate-800 dark:text-zinc-300 font-medium mb-1">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+        <div className="rounded-xl bg-panel text-panel-fg p-3.5 text-xs pop-sm transition-colors dark:bg-zinc-900/60">
+          <div className="flex items-center gap-2 font-medium mb-1">
+            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden" /><span className="relative h-2 w-2 rounded-full bg-emerald-400" /></span>
             <span>Local Engine Active</span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
+          <p className="text-[11px] text-panel-muted leading-relaxed">
             FastAPI &amp; Docker stack connected. Ingestion unlocks in Phase 4.
           </p>
         </div>

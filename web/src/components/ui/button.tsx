@@ -21,18 +21,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-950 disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer";
+      "inline-flex items-center justify-center font-medium rounded-[var(--cta-radius)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-zinc-950 disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer";
 
     const variantStyles = {
+      // Lime pill with ink outline in light; solid electric indigo in dark
       primary:
-        "bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm shadow-indigo-600/25 active:bg-indigo-700",
+        "bg-brand text-brand-fg hover:bg-brand-hover pop-sm press dark:border-transparent dark:shadow-[0_8px_24px_-10px_rgb(74_69_245/0.7)]",
       secondary:
-        "bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200/80 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 dark:border-zinc-700/60",
+        "bg-slate-100 text-slate-900 hover:bg-slate-200 border border-slate-300 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 dark:border-zinc-700/60",
       outline:
-        "border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white",
+        "bg-surface text-slate-900 pop-sm press dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white",
       ghost:
-        "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/60",
-      danger: "bg-red-600 text-white hover:bg-red-500",
+        "text-slate-600 hover:text-slate-900 hover:bg-slate-900/5 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/60",
+      danger: "bg-red-600 text-white hover:bg-red-500 pop-sm press dark:border-transparent",
     };
 
     const sizeStyles = {

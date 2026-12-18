@@ -101,9 +101,9 @@ export function AddRepoDialog({ onSuccess }: AddRepoDialogProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 dark:bg-black/70 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/70 backdrop-blur-sm p-4"
         >
-          <div className="relative w-full max-w-lg rounded-xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-2xl">
+          <div className="relative w-full max-w-lg rounded-2xl bg-surface p-7 pop dark:bg-zinc-900 dark:shadow-2xl">
             {/* Close button */}
             <button
               onClick={handleClose}
@@ -113,14 +113,16 @@ export function AddRepoDialog({ onSuccess }: AddRepoDialogProps) {
               <X className="h-5 w-5" />
             </button>
 
-            <div className="flex items-center gap-2 mb-2">
-              <GitHubIcon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-              <h2 id="dialog-title" className="text-base font-semibold text-slate-900 dark:text-white">
+            <div className="flex items-center gap-3 mb-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-brand-fg pop-sm dark:bg-zinc-800 dark:text-indigo-400">
+                <GitHubIcon className="h-5 w-5" />
+              </span>
+              <h2 id="dialog-title" className="text-xl font-bold tracking-[-0.03em] text-slate-900 dark:font-semibold dark:text-white">
                 Index Public GitHub Repository
               </h2>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-zinc-400 mb-6">
+            <p className="text-sm text-slate-600 dark:text-zinc-400 mb-6">
               Enter the URL of any public GitHub codebase. Cortex will validate, clone, and dispatch a background indexing job.
             </p>
 

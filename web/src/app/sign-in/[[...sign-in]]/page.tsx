@@ -5,7 +5,7 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 export default function SignInPage() {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-zinc-950 px-4 py-12 sm:px-6 lg:px-8 transition-colors">
+    <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="absolute top-6 right-6">
         <ThemeToggle size="sm" />
       </div>

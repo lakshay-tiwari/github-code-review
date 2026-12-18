@@ -32,10 +32,10 @@ export function ThemeToggle({ className = "", size = "md" }: ThemeToggleProps) {
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Switch to light theme (Cmd/Ctrl+Shift+T)" : "Switch to dark theme (Cmd/Ctrl+Shift+T)"}
-      className={`relative inline-flex items-center justify-center rounded-lg border transition-all duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${sizeClasses} ${
+      className={`relative inline-flex items-center justify-center rounded-[var(--cta-radius)] border transition-all duration-200 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${sizeClasses} ${
         isDark
           ? "border-zinc-800 bg-zinc-900/90 text-zinc-300 hover:text-white hover:bg-zinc-800 hover:border-zinc-700 active:bg-zinc-800 shadow-xs focus-visible:ring-offset-zinc-950"
-          : "border-slate-200/90 bg-white/90 text-slate-700 hover:text-slate-900 hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100 shadow-xs shadow-slate-200/60 focus-visible:ring-offset-white"
+          : "bg-surface text-slate-900 pop-sm press focus-visible:ring-offset-slate-50"
       } ${className}`}
     >
       <span className="sr-only">Toggle theme</span>
@@ -54,7 +54,7 @@ export function ThemeToggle({ className = "", size = "md" }: ThemeToggleProps) {
         className={`${iconSize} transition-all duration-300 ${
           isDark
             ? "rotate-90 scale-0 opacity-0 absolute"
-            : "rotate-0 scale-100 opacity-100 text-indigo-600"
+            : "rotate-0 scale-100 opacity-100 text-slate-900"
         }`}
       />
     </button>

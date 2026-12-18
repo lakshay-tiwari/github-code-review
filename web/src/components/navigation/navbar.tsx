@@ -9,23 +9,36 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 export function Navbar() {
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md transition-colors">
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 dark:border-zinc-800/80 bg-slate-50/75 dark:bg-zinc-950/75 backdrop-blur-xl transition-colors">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 lg:px-8">
         {/* Brand */}
         <Link
           href="/"
           className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-md"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 font-mono font-bold text-white shadow-md shadow-indigo-600/20">
-            <Code2 className="h-5 w-5" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-white dark:text-zinc-950">
+            <Code2 className="h-[18px] w-[18px]" />
           </div>
-          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+          <span className="text-[17px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
             Cortex
           </span>
-          <span className="rounded-full border border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase text-indigo-700 dark:text-indigo-300">
+          <span className="hidden sm:inline rounded-md border border-slate-200 dark:border-zinc-800 px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase text-slate-500 dark:text-zinc-400">
             RAG
           </span>
         </Link>
+
+        {/* Section links */}
+        <nav aria-label="Sections" className="hidden items-center gap-1 rounded-full bg-surface p-1 text-sm font-medium text-slate-800 pop-sm md:flex dark:gap-6 dark:border-transparent dark:bg-transparent dark:p-0 dark:font-normal dark:text-zinc-400 dark:shadow-none">
+          <Link href="/#how-it-works" className="rounded-full px-3.5 py-1.5 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:px-0 dark:py-0 dark:hover:bg-transparent dark:hover:text-white">
+            How it works
+          </Link>
+          <Link href="/#features" className="rounded-full px-3.5 py-1.5 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:px-0 dark:py-0 dark:hover:bg-transparent dark:hover:text-white">
+            Features
+          </Link>
+          <Link href="/dashboard" className="rounded-full px-3.5 py-1.5 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:px-0 dark:py-0 dark:hover:bg-transparent dark:hover:text-white">
+            Dashboard
+          </Link>
+        </nav>
 
         {/* Links, Theme Switcher & Auth State */}
         <div className="flex items-center gap-3 sm:gap-4">
@@ -44,13 +57,13 @@ export function Navbar() {
           <ThemeToggle size="sm" />
 
           <Show when="signed-out">
-            <Link href="/sign-in">
+            <Link href="/sign-in" className="hidden sm:block">
               <Button variant="ghost" size="sm">
                 Sign In
               </Button>
             </Link>
             <Link href="/sign-up">
-              <Button variant="primary" size="sm">
+              <Button variant="primary" size="sm" className="whitespace-nowrap">
                 Get Started
               </Button>
             </Link>

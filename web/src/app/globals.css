@@ -8,63 +8,306 @@
   padding: 0 !important;
 }
 
+/*
+ * Two design languages, one set of class names.
+ *
+ *   Light: warm paper, ink outlines, hard offset shadows and a lime
+ *          highlighter accent (an editorial, slightly brutalist feel).
+ *   Dark:  near-black surfaces, hairline borders, soft depth and an
+ *          electric indigo accent.
+ *
+ * Components use Tailwind's slate (light) and zinc (dark) neutrals, the
+ * indigo scale for accents, and the semantic tokens below (brand, edge,
+ * pop, marker...). The indigo scale is theme-aware: in light mode it
+ * resolves to lime tints and ink, in dark mode to electric indigo, so
+ * existing indigo-* classes follow the active design language.
+ */
+
+/* Static neutrals */
+@theme {
+  /* warm paper + ink (light mode surfaces and text) */
+  --color-slate-50: #f4f1ea;
+  --color-slate-100: #ebe6dc;
+  --color-slate-200: #ddd7ca;
+  --color-slate-300: #c8c0b0;
+  --color-slate-400: #9a9384;
+  --color-slate-500: #69645a;
+  --color-slate-600: #4f4b44;
+  --color-slate-700: #38352f;
+  --color-slate-800: #24221e;
+  --color-slate-900: #121211;
+  --color-slate-950: #0a0a09;
+
+  /* deep near-black (dark mode surfaces and text) */
+  --color-zinc-50: #fafafa;
+  --color-zinc-100: #f3f3f5;
+  --color-zinc-200: #e3e3e8;
+  --color-zinc-300: #c9c9d0;
+  --color-zinc-400: #9d9da6;
+  --color-zinc-500: #73737c;
+  --color-zinc-600: #52525a;
+  --color-zinc-700: #3a3a41;
+  --color-zinc-750: #2d2d33;
+  --color-zinc-800: #232328;
+  --color-zinc-850: #19191d;
+  --color-zinc-900: #111114;
+  --color-zinc-950: #08080a;
+
+  --font-serif: var(--font-instrument-serif), "Iowan Old Style", Georgia, serif;
+}
+
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --border: #e2e8f0;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #4f46e5;
-  --accent-foreground: #ffffff;
+  /* accent scale, light: lime tints for fills, ink for text and solids */
+  --ix-50: #f5fcd6;
+  --ix-100: #ebf8b0;
+  --ix-200: #d9ef7a;
+  --ix-300: #c6e350;
+  --ix-400: #7d9420;
+  --ix-500: #2b2b27;
+  --ix-600: #121211;
+  --ix-700: #121211;
+  --ix-800: #1d1d1b;
+  --ix-900: #262623;
+  --ix-950: #121211;
+
+  --background: #f4f1ea;
+  --foreground: #121211;
+  --surface: #fffdf8;
+  --muted-foreground: #69645a;
+
+  --brand: #d5f94a;
+  --brand-hover: #c8ef36;
+  --brand-fg: #121211;
+  --edge: #121211;
+  --pop-w: 2px;
+  --hard-sm: 2px 2px 0 0 #121211;
+  --hard: 4px 4px 0 0 #121211;
+  --hard-lg: 6px 6px 0 0 #121211;
+  --lift: -2px;
+  --cta-radius: 9999px;
+
+  --accent-word: #121211;
+  --marker: #d5f94a;
+
+  --panel: #121211;
+  --panel-fg: #f4f1ea;
+  --panel-muted: #b4ae9f;
+  --panel-accent: #d5f94a;
+
+  --band: #d5f94a;
+  --band-fg: #121211;
+  --band-edge: #121211;
+  --band-star: #121211;
+
+  --wash-1: rgb(213 249 74 / 0.28);
+  --wash-2: rgb(255 186 140 / 0.16);
+
+  --scrollbar: #c8c0b0;
+  --scrollbar-hover: #9a9384;
   color-scheme: light;
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #f4f4f5;
-  --card: #121215;
-  --card-foreground: #f4f4f5;
-  --border: #27272a;
-  --muted: #18181b;
-  --muted-foreground: #a1a1aa;
-  --accent: #6366f1;
-  --accent-foreground: #ffffff;
+  --ix-50: #eef0ff;
+  --ix-100: #e0e3ff;
+  --ix-200: #c6cbff;
+  --ix-300: #a3a9ff;
+  --ix-400: #8086ff;
+  --ix-500: #5f62ff;
+  --ix-600: #4a45f5;
+  --ix-700: #3c35d8;
+  --ix-800: #3230ad;
+  --ix-900: #2d2f88;
+  --ix-950: #1b1a50;
+
+  --background: #08080a;
+  --foreground: #f3f3f5;
+  --surface: #111114;
+  --muted-foreground: #9d9da6;
+
+  --brand: #4a45f5;
+  --brand-hover: #5f62ff;
+  --brand-fg: #ffffff;
+  --edge: #232328;
+  --pop-w: 1px;
+  --hard-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --hard: 0 24px 48px -24px rgb(0 0 0 / 0.8);
+  --hard-lg: 0 28px 60px -24px rgb(0 0 0 / 0.9);
+  --lift: 0px;
+  --cta-radius: 0.5rem;
+
+  --accent-word: #8086ff;
+  --marker: transparent;
+
+  --panel: #111114;
+  --panel-fg: #f3f3f5;
+  --panel-muted: #9d9da6;
+  --panel-accent: #8086ff;
+
+  --band: rgb(17 17 20 / 0.4);
+  --band-fg: #9d9da6;
+  --band-edge: #232328;
+  --band-star: #5f62ff;
+
+  --wash-1: rgb(95 98 255 / 0.2);
+  --wash-2: transparent;
+
+  --scrollbar: #2d2d33;
+  --scrollbar-hover: #3a3a41;
   color-scheme: dark;
 }
 
 @theme inline {
+  --color-indigo-50: var(--ix-50);
+  --color-indigo-100: var(--ix-100);
+  --color-indigo-200: var(--ix-200);
+  --color-indigo-300: var(--ix-300);
+  --color-indigo-400: var(--ix-400);
+  --color-indigo-500: var(--ix-500);
+  --color-indigo-600: var(--ix-600);
+  --color-indigo-700: var(--ix-700);
+  --color-indigo-800: var(--ix-800);
+  --color-indigo-900: var(--ix-900);
+  --color-indigo-950: var(--ix-950);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-zinc-850: #1c1c20;
-  --color-zinc-750: #333338;
+  --color-surface: var(--surface);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-edge: var(--edge);
+  --color-accent-word: var(--accent-word);
+  --color-panel: var(--panel);
+  --color-panel-fg: var(--panel-fg);
+  --color-panel-muted: var(--panel-muted);
+  --color-panel-accent: var(--panel-accent);
+  --color-band: var(--band);
+  --color-band-fg: var(--band-fg);
+  --color-band-edge: var(--band-edge);
+  --color-band-star: var(--band-star);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
+
+/* ---- Semantic utilities ---- */
+
+/* Outlined surface with depth: ink outline + hard shadow (light), hairline + soft depth (dark) */
+@utility pop {
+  border: var(--pop-w) solid var(--edge);
+  box-shadow: var(--hard);
+}
+
+@utility pop-sm {
+  border: var(--pop-w) solid var(--edge);
+  box-shadow: var(--hard-sm);
+}
+
+/* Tactile hover/press for pop elements */
+@utility press {
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+  &:hover {
+    transform: translate(var(--lift), var(--lift));
+    box-shadow: var(--hard-lg);
+  }
+  &:active {
+    transform: translate(0, 0);
+    box-shadow: var(--hard-sm);
+  }
+}
+
+/* Highlighter stroke under a word (light only; transparent in dark) */
+@utility marker {
+  background-image: linear-gradient(var(--marker), var(--marker));
+  background-repeat: no-repeat;
+  background-size: 100% 0.32em;
+  background-position: 0 90%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ---- Base ---- */
 
 html {
   min-height: 100%;
   background-color: var(--background);
   color: var(--foreground);
-}
-
-body {
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--background);
-  color: var(--foreground);
-  min-height: 100%;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Custom sleek scrollbar styling that adapts to light and dark mode */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+/* body stays transparent so the fixed backdrop below can show through */
+body {
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--foreground);
+  min-height: 100%;
 }
 
-.dark * {
-  scrollbar-color: #27272a transparent;
+/* Soft colour washes: lime + peach on paper (light), indigo pool from above (dark) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 34rem at 8% -6rem, var(--wash-1), transparent 70%),
+    radial-gradient(50rem 34rem at 100% 10%, var(--wash-2), transparent 70%);
+}
+
+.dark body::before {
+  background: radial-gradient(70rem 32rem at 50% -12rem, var(--wash-1), transparent 70%);
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--brand) 45%, transparent);
+  color: var(--foreground);
+}
+
+/* ---- Decorative surfaces ---- */
+
+/* Hairline grid that fades out from the top centre */
+.bg-hairline-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 7%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 65% 55% at 50% 0%, black 25%, transparent 75%);
+}
+
+/* Halftone dot field in the panel accent colour */
+.bg-halftone {
+  background-image: radial-gradient(color-mix(in srgb, var(--panel-accent) 55%, transparent) 1.1px, transparent 1.4px);
+  background-size: 12px 12px;
+}
+
+/* Endless horizontal strip; the content is rendered twice and shifted by half */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  animation: marquee 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Slim scrollbars that follow the theme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -77,18 +320,10 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1;
+  background-color: var(--scrollbar);
   border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: #94a3b8;
-}
-
-.dark *::-webkit-scrollbar-thumb {
-  background-color: #27272a;
-}
-
-.dark *::-webkit-scrollbar-thumb:hover {
-  background-color: #3f3f46;
+  background-color: var(--scrollbar-hover);
 }
