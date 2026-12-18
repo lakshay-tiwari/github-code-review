@@ -9,6 +9,7 @@ import { SystemStatus } from "@/components/dashboard/system-status";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useFocusTrap } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { AppBackdrop } from "@/components/ui/backdrop";
 
 interface ShellContextValue {
   openNav: () => void;
@@ -89,7 +90,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <div className="sticky top-0 hidden h-dvh lg:block">
           <DashboardSidebar footer={<SidebarFooter />} />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        <div className="relative isolate flex min-w-0 flex-1 flex-col">
+          <AppBackdrop variant="dashboard" />
+          {children}
+        </div>
       </div>
       <MobileNavDrawer open={navOpen} onClose={closeNav} />
     </ShellContext.Provider>

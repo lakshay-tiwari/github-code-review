@@ -93,7 +93,7 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
             aria-label="Send message"
             className={cn(
               "focus-ring flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-[background-color,opacity,filter] duration-150",
-              canSend ? "bg-brand-fill text-brand-fg shadow-e1 hover:brightness-110" : "cursor-not-allowed bg-active text-fg-subtle"
+              canSend ? "bg-brand-fill text-brand-fg pop-sm hover:brightness-105" : "cursor-not-allowed bg-active text-fg-subtle"
             )}
           >
             <ArrowUp className="h-4 w-4" />

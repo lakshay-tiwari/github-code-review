@@ -38,6 +38,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useRegisterCommands, type Command } from "@/components/command/command-palette";
+import { AppBackdrop } from "@/components/ui/backdrop";
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -536,6 +537,9 @@ export default function ChatWorkspacePage() {
     />
   );
 
+  const showHero =
+    !reposLoading && !messagesLoading && repositories.length > 0 && !!repoReady && messages.length === 0 && !isStreaming && !failure;
+
   let body: React.ReactNode;
   if (reposLoading || (messagesLoading && messages.length === 0)) {
     body = <ConversationSkeleton />;
@@ -548,7 +552,7 @@ export default function ChatWorkspacePage() {
         action={
           <Link
             href="/dashboard"
-            className="focus-ring inline-flex h-9 items-center gap-2 rounded-lg bg-brand-fill px-3.5 text-sm font-medium text-brand-fg shadow-e1 hover:brightness-110"
+            className="focus-ring inline-flex h-9 items-center gap-2 rounded-lg bg-brand-fill px-3.5 text-sm font-medium text-brand-fg pop-sm hover:brightness-105"
           >
             Add a repository
           </Link>
@@ -600,7 +604,7 @@ export default function ChatWorkspacePage() {
                   type="button"
                   onClick={() => send(s.prompt)}
                   disabled={!repoReady}
-                  className="focus-ring group flex h-full w-full flex-col items-start gap-3 rounded-xl border border-line bg-raised p-3.5 text-left shadow-e1 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-e2 disabled:pointer-events-none disabled:opacity-50"
+                  className="focus-ring group flex h-full w-full flex-col items-start gap-3 rounded-xl border border-line glass p-3.5 text-left shadow-e1 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-e2 disabled:pointer-events-none disabled:opacity-50"
                 >
                   <s.icon className="h-4 w-4 text-fg-subtle transition-colors group-hover:text-accent-text" />
                   <span className="text-[13px] font-medium text-fg">{s.title}</span>
@@ -677,8 +681,9 @@ export default function ChatWorkspacePage() {
       </div>
 
       {/* Conversation */}
-      <section className="relative flex min-w-0 flex-1 flex-col" aria-label="Conversation">
-        <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line px-2 sm:px-3">
+      <section className="relative isolate flex min-w-0 flex-1 flex-col" aria-label="Conversation">
+        <AppBackdrop variant={showHero ? "chat-empty" : "chat"} />
+        <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-canvas/55 px-2 backdrop-blur-xl sm:px-3">
           <button
             type="button"
             onClick={() => setNavOpen(true)}

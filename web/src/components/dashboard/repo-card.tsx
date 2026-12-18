@@ -36,7 +36,7 @@ export function RepoCard({ repo, onReindex, onRemove }: RepoCardProps) {
   return (
     <article
       className={cn(
-        "group relative flex min-h-[136px] flex-col rounded-xl border border-line bg-raised p-4 shadow-e1",
+        "group relative flex min-h-[136px] flex-col rounded-xl border border-line glass p-4 shadow-e1",
         "transition-[border-color,box-shadow,transform] duration-200 ease-out",
         "hover:border-line-strong hover:shadow-e2 focus-within:border-line-strong"
       )}

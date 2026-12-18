@@ -157,7 +157,7 @@ export function AddRepoDialog({ open, onOpenChange, onSuccess }: AddRepoDialogPr
             {done && (
               <Link
                 href={`/dashboard/chat?repo_id=${submitted.id}`}
-                className="focus-ring inline-flex h-9 items-center gap-2 rounded-[var(--cta-radius)] bg-brand-fill px-3.5 text-sm font-medium text-brand-fg shadow-e1 hover:brightness-110"
+                className="focus-ring inline-flex h-9 items-center gap-2 rounded-[var(--cta-radius)] bg-brand-fill px-3.5 text-sm font-medium text-brand-fg pop-sm hover:brightness-105"
               >
                 Start chatting
                 <ArrowRight className="h-4 w-4" />

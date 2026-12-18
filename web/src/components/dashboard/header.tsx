@@ -15,7 +15,7 @@ export function DashboardHeader({ title, subtitle, actions }: HeaderProps) {
 
   return (
     <header
-      className="sticky top-0 flex h-14 items-center gap-3 border-b border-line bg-canvas/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8"
+      className="sticky top-0 flex h-14 items-center gap-3 border-b border-line bg-canvas/55 px-4 backdrop-blur-xl sm:px-6 lg:px-8"
       style={{ zIndex: "var(--z-sticky)" as unknown as number }}
     >
       <button

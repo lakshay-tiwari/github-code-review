@@ -131,7 +131,7 @@ export function StatusStrip({ state }: { state: RepoState }) {
   return (
     <section
       aria-label="Workspace overview"
-      className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-line bg-raised shadow-e1"
+      className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-line glass shadow-e1"
     >
       {items.map((item) => (
         <div key={item.label} className="min-w-0 px-3 py-3 sm:px-5 sm:py-4">
@@ -293,7 +293,7 @@ export function RepoList({ state, onAdd }: RepoListProps) {
   if (repositories.length === 0) {
     return (
       <div className="relative overflow-hidden rounded-xl border border-dashed border-line-strong px-6 py-16 text-center">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-48 w-96 rounded-full bg-accent/10 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-48 w-96 rounded-full bg-brand/25 blur-3xl" />
         <span className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-raised text-fg-muted shadow-e2">
           <FolderGit2 className="h-5 w-5" />
         </span>
